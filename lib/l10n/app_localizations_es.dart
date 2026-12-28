@@ -128,10 +128,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noConnection => 'Sin conexión';
 
   @override
-  String get backOnline => 'Vuelve a haber conexión';
+  String get backOnline => 'Conexión recuperada';
 
   @override
-  String get coffeeNotFound => 'No se ha encontrado el café';
+  String get coffeeNotFound => 'Café no encontrado';
 
   @override
   String coffees(int n) {
@@ -251,8 +251,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get currency => 'Moneda';
 
   @override
-  String get currencyDefault =>
-      'La que sale por defecto en las compras nuevas.';
+  String get currencyDefault => 'Por defecto en las compras nuevas.';
 
   @override
   String get backup => 'Copia de seguridad';
@@ -342,7 +341,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get searchCurrency => 'Busca una moneda o un código';
 
   @override
-  String get noCurrency => 'No hay ninguna moneda así';
+  String get noCurrency => 'Sin resultados';
 
   @override
   String get commonCurrencies => 'Habituales';
@@ -496,7 +495,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get haveAccount => '¿Ya tienes una cuenta?';
 
   @override
-  String get newHere => '¿Es la primera vez que usas Brewari?';
+  String get newHere => '¿Primera vez en Brewari?';
 
   @override
   String get signIn => 'Iniciar sesión';
@@ -534,8 +533,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authInvalidEmail => 'Esta dirección de correo no es válida.';
 
   @override
-  String get authWrongCredentials =>
-      'El correo o la contraseña no son correctos.';
+  String get authWrongCredentials => 'Correo o contraseña incorrectos.';
 
   @override
   String get authEmailInUse =>
@@ -567,7 +565,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get addToLibrary => 'Añadir a la biblioteca';
 
   @override
-  String get noOriginDetails => 'No se conoce su origen.';
+  String get noOriginDetails => 'Origen desconocido.';
 
   @override
   String get wishlist => 'Lista de deseos';
@@ -624,7 +622,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get resetFilters => 'Quitar todos';
+  String get resetFilters => 'Restablecer';
 
   @override
   String get clearFilters => 'Quitar los filtros';
@@ -928,7 +926,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get noBagYet => 'Todavía no hay ninguna bolsa.';
+  String get noBagYet => 'Todavía no hay bolsas.';
 
   @override
   String get logABag => 'Añadir una bolsa';
@@ -1064,7 +1062,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta compra se eliminará para siempre. No se puede deshacer.';
 
   @override
-  String get noPurchases => 'Todavía no hay ninguna compra.';
+  String get noPurchases => 'Todavía no hay compras.';
 
   @override
   String get addedToLibrary => 'Añadido a tu biblioteca';
@@ -1079,7 +1077,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get printedOnBag => 'Sale en la bolsa';
 
   @override
-  String get whereFrom => 'Dónde la has comprado';
+  String get whereFrom => 'Tienda';
 
   @override
   String get pickKnownShop => 'Elegir una tienda conocida';
@@ -1091,10 +1089,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get bought => 'Fecha de compra';
 
   @override
-  String get openedOn => 'Cuándo la has abierto';
+  String get openedOn => 'Abierta el';
 
   @override
-  String get finishedOn => 'Cuándo se ha terminado';
+  String get finishedOn => 'Terminada el';
 
   @override
   String get notYet => 'Todavía no';
@@ -1191,7 +1189,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hintDiscover => 'Cafés, tostadores, orígenes';
 
   @override
-  String get noCoffeesMatch => 'No hay ningún café así';
+  String get noCoffeesMatch => 'Sin resultados';
 
   @override
   String get forYou => 'Para ti';
@@ -1262,7 +1260,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get searchCountry => 'Busca un país';
 
   @override
-  String get noComponents => 'Todavía no hay ningún componente.';
+  String get noComponents => 'Todavía no hay componentes.';
 
   @override
   String sharesAddUp(Object total) {
@@ -1502,7 +1500,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get torch => 'Linterna';
 
   @override
-  String get barcodeNotFound => 'No se ha encontrado el código';
+  String get barcodeNotFound => 'Código no encontrado';
 
   @override
   String get photoOfLabel => 'Haz una foto de la etiqueta';
@@ -1517,7 +1515,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get typeBarcode => 'Escribir el código';
 
   @override
-  String get cameraUnavailable => 'No se puede usar la cámara';
+  String get cameraUnavailable => 'Cámara no disponible';
 
   @override
   String get cameraUnavailableInfo =>
@@ -1549,10 +1547,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get gettingCoffees => 'Descargando los cafés por primera vez…';
 
   @override
-  String get noResults => 'Ningún resultado.';
+  String get noResults => 'Sin resultados';
 
   @override
-  String get recipeNotFound => 'No se ha encontrado la receta';
+  String get recipeNotFound => 'Receta no encontrada';
 
   @override
   String get deleteRecipe => 'Eliminar la receta';
@@ -1604,7 +1602,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get noRecipes => 'Todavía no hay ninguna receta';
+  String get noRecipes => 'Todavía no hay recetas';
 
   @override
   String get noRecipesNoGear =>
@@ -1630,7 +1628,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get favouriteRecipes => 'Favoritas';
 
   @override
-  String get noRecipesMatch => 'No hay ninguna receta así';
+  String get noRecipesMatch => 'Sin resultados';
 
   @override
   String get addEquipmentFirst => 'Primero, añade tu cafetera';
@@ -1705,7 +1703,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get myEquipment => 'Mis cafeteras';
 
   @override
-  String get noEquipment => 'Todavía no hay ninguna cafetera';
+  String get noEquipment => 'Todavía no hay cafeteras';
 
   @override
   String get noEquipmentInfo =>
@@ -1784,7 +1782,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get deleteEquipment => 'Eliminar la cafetera';
 
   @override
-  String get grinderUsed => 'Molinillo que usas';
+  String get grinderUsed => 'Molinillo';
 
   @override
   String get drinks => 'Bebidas';
@@ -1875,7 +1873,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get typeOfValue => 'Tipo de valor';
 
   @override
-  String get numberOfLevels => 'Cuántos niveles tiene';
+  String get numberOfLevels => 'Número de niveles';
 
   @override
   String get grindRange => 'Rango de molienda';
@@ -2058,8 +2056,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'No hay ninguna bolsa abierta ni por abrir. Añade una, o mira todos los cafés que has tenido.';
 
   @override
-  String get noCoffeeMatchesFilters =>
-      'Ningún café tiene todo lo que piden los filtros.';
+  String get noCoffeeMatchesFilters => 'Ningún café cumple todos los filtros.';
 
   @override
   String get shelfEmpty => 'Todavía no tienes ningún café';
@@ -2306,7 +2303,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get period12Months => '12 meses';
 
   @override
-  String get periodAll => 'Desde siempre';
+  String get periodAll => 'Todo';
 
   @override
   String get spending => 'Gasto';
@@ -2315,7 +2312,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get yourRhythm => 'Tu ritmo';
 
   @override
-  String get topRated => 'Mejor puntuados';
+  String get topRated => 'Mejor nota';
 
   @override
   String get ratings => 'Notas';
@@ -2750,7 +2747,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get familyOther => 'Otros';
 
   @override
-  String get sortDateAdded => 'Cuándo se añadió';
+  String get sortDateAdded => 'Fecha';
 
   @override
   String get sortLastPurchase => 'Última compra';
