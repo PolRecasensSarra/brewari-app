@@ -63,6 +63,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get duplicate => 'Duplicate';
 
   @override
+  String get copySuffix => 'copy';
+
+  @override
   String get notNow => 'Not now';
 
   @override
@@ -1607,6 +1610,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addEquipment => 'Add equipment';
+
+  @override
+  String get recipesOpenCoffees => 'Open coffees';
 
   @override
   String get searchRecipes => 'Search coffee, roaster or drink…';

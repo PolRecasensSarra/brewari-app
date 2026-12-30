@@ -205,6 +205,12 @@ abstract class AppLocalizations {
   /// **'Duplicate'**
   String get duplicate;
 
+  /// No description provided for @copySuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'copy'**
+  String get copySuffix;
+
   /// No description provided for @notNow.
   ///
   /// In en, this message translates to:
@@ -2874,6 +2880,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add equipment'**
   String get addEquipment;
+
+  /// No description provided for @recipesOpenCoffees.
+  ///
+  /// In en, this message translates to:
+  /// **'Open coffees'**
+  String get recipesOpenCoffees;
 
   /// No description provided for @searchRecipes.
   ///

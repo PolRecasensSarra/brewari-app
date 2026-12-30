@@ -63,6 +63,9 @@ class AppLocalizationsCa extends AppLocalizations {
   String get duplicate => 'Duplica';
 
   @override
+  String get copySuffix => 'còpia';
+
+  @override
   String get notNow => 'Ara no';
 
   @override
@@ -1612,6 +1615,9 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get addEquipment => 'Afegeix una cafetera';
+
+  @override
+  String get recipesOpenCoffees => 'Cafès oberts';
 
   @override
   String get searchRecipes => 'Cafè, torrador o beguda…';

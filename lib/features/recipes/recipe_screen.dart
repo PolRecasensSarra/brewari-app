@@ -72,6 +72,7 @@ class _RecipeView extends ConsumerWidget {
       for (final p in equipment?.params ?? const <EquipmentParam>[])
         if (recipe.values[p.key] != null && '${recipe.values[p.key]}'.isNotEmpty) p,
     ];
+    final pour = RecipePour.of(recipe, equipment);
     final others = [for (final r in detail.recipes) if (r.id != recipe.id) r];
 
     return Scaffold(
@@ -105,7 +106,7 @@ class _RecipeView extends ConsumerWidget {
                     existing: recipe.copy()
                       ..id = null
                       ..isFavorite = false
-                      ..name = [recipe.name, 'copy'].whereType<String>().join(' '));
+                      ..name = [recipe.name, l10n.copySuffix].whereType<String>().join(' '));
               } else if (v == 'delete') {
                 _delete(context, ref);
               }
@@ -131,21 +132,15 @@ class _RecipeView extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(l10n.grinderNamed(equipment!.grinder!), style: t.bodyMedium),
             ),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
-              child: shown.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.only(top: 14),
-                      child: Text(l10n.noSettingsTapEdit,
-                          style: t.bodyMedium),
-                    )
-                  : Column(children: [
-                      for (final p in shown)
-                        RecipeValueRow(param: p, value: recipe.values[p.key], large: true),
-                    ]),
-            ),
-          ),
+          if (shown.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(l10n.noSettingsTapEdit, style: t.bodyMedium),
+              ),
+            )
+          else
+            _ValuesCard(recipe: recipe, params: shown, pour: pour),
 
           // ------------------------------------------------- result
           if (recipe.rating != null || (recipe.notes ?? '').isNotEmpty) ...[
@@ -263,5 +258,130 @@ class _CoffeeContext extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The coffee that goes in and what comes out (or the water), and their ratio.
+class RecipePour {
+  RecipePour._(this.from, this.to, this.ratio);
+  final EquipmentParam from;
+  final EquipmentParam to;
+  final double ratio;
+
+  /// "1:2", "1:2.5", "1:17".
+  String get ratioText {
+    final digits = ratio >= 10 || (ratio * 10).round() % 10 == 0 ? 0 : 1;
+    return '1:${decimalText(ratio, digits)}';
+  }
+
+  static RecipePour? of(Recipe r, Equipment? e) {
+    final from = e?.param('dose'), to = e?.param('yield') ?? e?.param('water');
+    if (from == null || to == null) return null;
+    final a = r.values[from.key], b = r.values[to.key];
+    if (a is! num || b is! num || a <= 0 || b <= 0) return null;
+    return RecipePour._(from, to, b / a);
+  }
+}
+
+/// The values of a recipe: the coffee and the water first and large, the rest
+/// under them.
+class _ValuesCard extends StatelessWidget {
+  const _ValuesCard({required this.recipe, required this.params, required this.pour});
+  final Recipe recipe;
+  final List<EquipmentParam> params;
+  final RecipePour? pour;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final pour = this.pour;
+    Widget cell(EquipmentParam p, {bool big = false}) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Column(children: [
+              // Smaller rather than its unit on another line.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(p.format(recipe.values[p.key]),
+                    // Already large: both amounts keep the same size.
+                    textScaler:
+                        big ? MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2) : null,
+                    style: big
+                        ? t.headlineMedium?.copyWith(fontSize: 32, height: 1.2)
+                        : t.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(height: 2),
+              Text(p.title,
+                  textAlign: TextAlign.center,
+                  style: (big ? t.bodyMedium : t.bodySmall)
+                      ?.copyWith(color: scheme.onSurfaceVariant)),
+            ]),
+          ),
+        );
+    final others = [
+      for (final p in params)
+        if (p != pour?.from && p != pour?.to) p,
+    ];
+    // What is written in words needs the whole width.
+    final rest = [for (final p in others) if (p.kind != ParamKind.text) p];
+    final written = [for (final p in others) if (p.kind == ParamKind.text) p];
+    final line = Divider(height: 1, color: scheme.outlineVariant);
+    Widget card(int per) => Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Column(children: [
+          if (pour != null) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 20, 0, 18),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                cell(pour.from, big: true),
+                Column(children: [
+                  SizedBox(
+                    height: 38,
+                    child: Icon(Icons.arrow_forward, size: 22, color: scheme.primary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(pour.ratioText,
+                      style: t.titleSmall
+                          ?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700)),
+                ]),
+                cell(pour.to, big: true),
+              ]),
+            ),
+            if (rest.isNotEmpty) line,
+          ],
+          for (var i = 0; i < rest.length; i += per) ...[
+            if (i > 0) line,
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (var j = i; j < i + per && j < rest.length; j++) ...[
+                    if (j > i) VerticalDivider(width: 1, color: scheme.outlineVariant),
+                    cell(rest[j]),
+                  ],
+                ]),
+              ),
+            ),
+          ],
+          if (written.isNotEmpty) ...[
+            if (pour != null || rest.isNotEmpty) line,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 6, 14),
+              child: Column(children: [
+                for (final p in written)
+                  RecipeValueRow(param: p, value: recipe.values[p.key], large: true),
+              ]),
+            ),
+          ],
+        ]),
+      ),
+    );
+    return LayoutBuilder(builder: (context, box) {
+      // Three to a row while their names fit; two and two rather than 3 + 1.
+      final wide = box.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= 275;
+      return card(wide && rest.length != 2 && rest.length != 4 ? 3 : 2);
+    });
   }
 }

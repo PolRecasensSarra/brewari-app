@@ -648,11 +648,14 @@ class CoffeeDetail {
 
 /// A recipe with its coffee, for the Recipes tab.
 class RecipeListItem {
-  RecipeListItem(this.recipe, this.coffee);
+  RecipeListItem(this.recipe, this.coffee, {this.open = false});
   final Recipe recipe;
 
   /// Light coffee (no origins/tasting), enough for a list row.
   final Coffee coffee;
+
+  /// A bag of the coffee is open at home.
+  final bool open;
 }
 
 /// Where a coffee's bag is: open (the fridge), unopened (the pantry),
