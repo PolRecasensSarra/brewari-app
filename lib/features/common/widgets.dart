@@ -499,7 +499,9 @@ class FreshnessBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = freshness.stage.color;
     final text = (style ?? Theme.of(context).textTheme.labelMedium)
-        ?.copyWith(color: color, fontWeight: FontWeight.w600);
+        ?.copyWith(
+            color: freshness.stage.textColor(Theme.of(context).brightness),
+            fontWeight: FontWeight.w600);
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Container(
         width: 8,
