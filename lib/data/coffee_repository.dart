@@ -839,7 +839,9 @@ class CoffeeRepository {
   Future<List<RecipeListItem>> listAllRecipes() async {
     final rows = await db.rawQuery('''
       SELECT r.*, c.name AS c_name, c.roaster AS c_roaster, c.photo_path AS c_photo,
-             c.roast_level AS c_roast,
+             c.roast_level AS c_roast, c.catalog_snapshot AS c_snap,
+             EXISTS (SELECT 1 FROM purchases p WHERE p.coffee_id = c.id
+                     AND p.opened_date IS NOT NULL AND ${atHomeBag('p')}) AS c_open,
              (SELECT form FROM coffee_packages p WHERE p.coffee_id = c.id
               ORDER BY position, id LIMIT 1) AS c_form
       FROM recipes r JOIN coffees c ON c.id = r.coffee_id
@@ -855,11 +857,13 @@ class CoffeeRepository {
             'roaster': r['c_roaster'],
             'photo_path': r['c_photo'],
             'roast_level': r['c_roast'],
+            'catalog_snapshot': r['c_snap'],
           }, packages: [
             CoffeePackage(
                 form: enumByName(CoffeeForm.values, r['c_form'] as String?,
                     CoffeeForm.wholeBean)),
           ]),
+          open: r['c_open'] == 1,
         ),
     ];
   }

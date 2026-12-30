@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../core/app_tabs.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
+import '../../domain/duplicate_keys.dart';
 import '../../domain/equipment.dart';
 import '../../domain/models.dart';
 import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import '../common/equipment_glyph.dart';
+import 'recipe_screen.dart';
 
 /// Recipes tab: every recipe of every coffee, grouped by equipment.
 class RecipesScreen extends ConsumerStatefulWidget {
@@ -36,11 +38,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     final r = item.recipe;
     if (_equipmentId != null && r.equipmentId != _equipmentId) return false;
     if (_favoritesOnly && !r.isFavorite) return false;
-    final q = _search.text.trim().toLowerCase();
-    if (q.isEmpty) return true;
-    return [item.coffee.name, item.coffee.roaster, r.drink, r.drinkTitle, r.name, r.notes]
-        .whereType<String>()
-        .any((s) => s.toLowerCase().contains(q));
+    // Every word somewhere, whatever the accents and the capitals, as in the
+    // library.
+    if (_search.text.trim().isEmpty) return true;
+    final words = normalizeText(_search.text).split(' ').where((w) => w.isNotEmpty);
+    if (words.isEmpty) return false;
+    final text = normalizeText(
+        [item.coffee.name, item.coffee.roaster, r.drink, r.drinkTitle, r.name, r.notes]
+            .nonNulls
+            .join(' '));
+    return words.every(text.contains);
   }
 
   @override
@@ -92,9 +99,15 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           if (!usedEquipment.contains(_equipmentId)) _equipmentId = null;
           final items = all.where(_matches).toList();
 
-          // Group by equipment, keeping the provider's order inside groups.
+          // First those of the open bags, then the rest grouped by equipment,
+          // keeping the provider's order inside groups.
           final groups = <int, List<RecipeListItem>>{};
+          final open = [for (final i in items) if (i.open) i]
+            ..sort((a, b) => a.coffee.name == b.coffee.name
+                ? (a.recipe.isFavorite ? 0 : 1) - (b.recipe.isFavorite ? 0 : 1)
+                : a.coffee.name.compareTo(b.coffee.name));
           for (final i in items) {
+            if (i.open) continue;
             groups.putIfAbsent(i.recipe.equipmentId, () => []).add(i);
           }
 
@@ -159,6 +172,15 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   child: EmptyState(
                       icon: Icons.search_off, title: l10n.noRecipesMatch),
                 ),
+              if (open.isNotEmpty) ...[
+                SectionLabel(l10n.recipesOpenCoffees),
+                for (final item in open)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _RecipeRow(
+                        item: item, equipment: byId[item.recipe.equipmentId], named: true),
+                  ),
+              ],
               for (final entry in groups.entries) ...[
                 SectionLabel(byId[entry.key]?.name ?? l10n.equipment,
                     trailing: equipmentGlyph(byId[entry.key]?.type,
@@ -178,9 +200,12 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 }
 
 class _RecipeRow extends StatelessWidget {
-  const _RecipeRow({required this.item, required this.equipment});
+  const _RecipeRow({required this.item, required this.equipment, this.named = false});
   final RecipeListItem item;
   final Equipment? equipment;
+
+  /// Says its equipment, as it is not listed under it, instead of the roaster.
+  final bool named;
 
   @override
   Widget build(BuildContext context) {
@@ -188,12 +213,15 @@ class _RecipeRow extends StatelessWidget {
     final c = item.coffee;
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final pour = RecipePour.of(r, equipment);
+    // A value and its unit stay on the same line.
+    String value(EquipmentParam p) => p.format(r.values[p.key]).replaceAll(' ', '\u00A0');
     final summary = [
       for (final p in equipment?.params ?? const <EquipmentParam>[])
-        if (r.values[p.key] != null && '${r.values[p.key]}'.isNotEmpty)
-          p.kind == ParamKind.number || p.kind == ParamKind.choice || p.kind == ParamKind.text
-              ? p.format(r.values[p.key])
-              : '${p.title} ${p.format(r.values[p.key])}',
+        if (p != pour?.from && p != pour?.to && '${r.values[p.key] ?? ''}'.isNotEmpty)
+          p.kind == ParamKind.level || p.kind == ParamKind.grind
+              ? '${p.title} ${value(p)}'
+              : value(p),
     ].join(' · ');
 
     return Card(
@@ -225,14 +253,32 @@ class _RecipeRow extends StatelessWidget {
                             semanticLabel: l10n.favourite),
                     ]),
                     Text(
-                      [r.title, c.displayRoaster].join('  ·  '),
+                      [r.title, named ? equipment?.name ?? '' : c.displayRoaster].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: t.bodyMedium?.copyWith(color: scheme.primary),
                     ),
-                    if (summary.isNotEmpty) ...[
+                    if (summary.isNotEmpty || pour != null) ...[
                       const SizedBox(height: 4),
-                      Text(summary, style: t.bodySmall),
+                      Text.rich(
+                        TextSpan(children: [
+                          if (pour != null) ...[
+                            TextSpan(text: value(pour.from)),
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 3),
+                                child: Icon(Icons.arrow_forward,
+                                    size: 12, color: scheme.onSurfaceVariant),
+                              ),
+                            ),
+                            TextSpan(text: value(pour.to)),
+                            if (summary.isNotEmpty) const TextSpan(text: ' · '),
+                          ],
+                          TextSpan(text: summary),
+                        ]),
+                        style: t.bodySmall,
+                      ),
                     ],
                     if (r.rating != null) ...[
                       const SizedBox(height: 4),

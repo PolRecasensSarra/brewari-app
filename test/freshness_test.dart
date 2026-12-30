@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brewari/core/theme.dart';
 import 'package:brewari/domain/enums.dart';
 import 'package:brewari/domain/freshness.dart';
 import 'package:brewari/domain/models.dart';
@@ -133,6 +134,18 @@ void main() {
     test('past its best keeps counting days', () {
       expect(f(espresso, 50).summary, 'Past its best · day 50');
     });
+  });
+
+  test('the text of every stage has the contrast of WCAG AA on a card', () {
+    for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+      final card = theme.colorScheme.surfaceContainerLow.computeLuminance();
+      for (final stage in FreshnessStage.values) {
+        final text = stage.textColor(theme.brightness).computeLuminance();
+        final (light, dark) = text > card ? (text, card) : (card, text);
+        expect((light + 0.05) / (dark + 0.05), greaterThanOrEqualTo(4.5),
+            reason: '$stage ${theme.brightness}');
+      }
+    }
   });
 
   group('freshnessOfCurrent', () {

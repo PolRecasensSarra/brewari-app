@@ -25,6 +25,11 @@ void main() {
       expect(p.format(18), '18 g');
       expect(p.format(18.0), '18 g');
       expect(p.format(15.5), '15.5 g');
+      final time = EquipmentParam(key: 't', label: 'T', kind: ParamKind.number, unit: 's');
+      expect(time.format(45), '45 s');
+      expect(time.format(60), '1:00');
+      expect(time.format(185), '3:05');
+      expect(time.format(3900), '1:05:00');
       expect(EquipmentParam(key: 'n', label: 'N', kind: ParamKind.number).format(4), '4');
       expect(EquipmentParam(key: 'n', label: 'N', kind: ParamKind.number, unit: '').format(4),
           '4');

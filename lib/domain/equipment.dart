@@ -109,13 +109,14 @@ class EquipmentParam {
   num get effectiveMin => min ?? 1;
   num get effectiveMax => max ?? (kind == ParamKind.level ? 3 : 10);
 
-  /// Formats a stored value for display, e.g. "2/3", "18 g", "Grind 4".
+  /// Formats a stored value for display, e.g. "2/3", "18 g", "3:00".
   String format(Object? value) {
     if (value == null || (value is String && value.isEmpty)) return '–';
     switch (kind) {
       case ParamKind.level:
         return '${value is num ? _n(value) : value}/${_n(effectiveMax)}';
       case ParamKind.number:
+        if (value is num && value >= 60 && unit?.trim() == 's') return _clock(value.round());
         final v = value is num ? _n(value) : '$value';
         return unit == null || unit!.isEmpty ? v : '$v $unit';
       case ParamKind.grind:
@@ -124,6 +125,13 @@ class EquipmentParam {
       case ParamKind.choice:
         return '$value';
     }
+  }
+
+  /// Seconds as a timer shows them: "3:00", "1:05:00".
+  static String _clock(int seconds) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final h = seconds ~/ 3600, m = seconds ~/ 60 % 60, s = seconds % 60;
+    return h > 0 ? '$h:${two(m)}:${two(s)}' : '$m:${two(s)}';
   }
 
   static String _n(num v) => decimalText(v);

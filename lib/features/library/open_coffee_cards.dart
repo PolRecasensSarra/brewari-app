@@ -212,20 +212,12 @@ class OpenFreshness extends StatelessWidget {
   static int _days(DateTime a, DateTime b) =>
       DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
 
-  /// The colour of a stage as text, readable on both themes.
-  static Color _textColor(FreshnessStage stage, {required bool dark}) => switch (stage) {
-    FreshnessStage.resting => dark ? const Color(0xFFB4C4D3) : const Color(0xFF566777),
-    FreshnessStage.peak => dark ? const Color(0xFF8FD18F) : const Color(0xFF2F7A34),
-    FreshnessStage.useSoon => dark ? const Color(0xFFFFC04D) : const Color(0xFF945F00),
-    FreshnessStage.past => dark ? const Color(0xFFFF9A85) : const Color(0xFFB0432D),
-  };
-
   @override
   Widget build(BuildContext context) {
     final f = freshness;
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
-    Color barColor(FreshnessStage s) => dark ? _textColor(s, dark: true) : s.color;
+    Color barColor(FreshnessStage s) => dark ? s.textColor(Brightness.dark) : s.color;
 
     final rest = _days(f.roastDate, f.readyOn);
     final peak = _days(f.readyOn, f.useSoonFrom);
@@ -300,7 +292,7 @@ class OpenFreshness extends StatelessWidget {
               parts.first,
               style: text.copyWith(
                 fontWeight: FontWeight.w600,
-                color: _textColor(f.stage, dark: dark),
+                color: f.stage.textColor(scheme.brightness),
               ),
             ),
             Text(

@@ -23,6 +23,17 @@ enum FreshnessStage {
   const FreshnessStage(this.color);
   final Color color;
 
+  /// [color] as text, readable on both themes (4.5:1 or more).
+  Color textColor(Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    return switch (this) {
+      resting => dark ? const Color(0xFFB4C4D3) : const Color(0xFF566777),
+      peak => dark ? const Color(0xFF8FD18F) : const Color(0xFF2F7A34),
+      useSoon => dark ? const Color(0xFFFFC04D) : const Color(0xFF945F00),
+      past => dark ? const Color(0xFFFF9A85) : const Color(0xFFB0432D),
+    };
+  }
+
   String get label => switch (this) {
     resting => l10n.stageResting,
     peak => l10n.stagePeak,

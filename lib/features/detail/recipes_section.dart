@@ -129,7 +129,7 @@ class _RecipeCard extends ConsumerWidget {
                       final copy = recipe.copy()
                         ..id = null
                         ..isFavorite = false
-                        ..name = [recipe.name, 'copy'].whereType<String>().join(' ');
+                        ..name = [recipe.name, l10n.copySuffix].whereType<String>().join(' ');
                       showRecipeEditor(context, coffeeId: recipe.coffeeId, existing: copy);
                     } else if (v == 'favorite') {
                       await repo.saveRecipe(recipe.copy()..isFavorite = !recipe.isFavorite);
