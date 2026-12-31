@@ -14,11 +14,13 @@ String _placeholders(int n) => List.filled(n, '?').join(', ');
 
 /// True when purchase [p] (a table alias) is still at home: not finished, and
 /// not bought before a finished bag of the same coffee (bags are used in the
-/// order they were bought). The same rule as `bagsAtHome` in the domain.
-String atHomeBag(String p) => '($p.finished_date IS NULL AND NOT EXISTS ('
+/// order they were bought, unless one was in the freezer). The same rule as
+/// `bagsAtHome` in the domain.
+String atHomeBag(String p) => '($p.finished_date IS NULL AND '
+    '($p.frozen_date IS NOT NULL OR $p.freezer_json IS NOT NULL OR NOT EXISTS ('
     'SELECT 1 FROM purchases q WHERE q.coffee_id = $p.coffee_id '
     'AND q.finished_date IS NOT NULL '
-    'AND (q.date > $p.date OR (q.date = $p.date AND q.id > $p.id))))';
+    'AND (q.date > $p.date OR (q.date = $p.date AND q.id > $p.id)))))';
 
 /// True when purchase [p] (a table alias) was bought in one of [forms]. A bag
 /// that does not say it has the form of its coffee, that of the first format.

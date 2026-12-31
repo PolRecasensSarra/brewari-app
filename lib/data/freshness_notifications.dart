@@ -165,11 +165,13 @@ class FreshnessNotifications {
     final out = <PlannedReminder>[];
     for (final item in items) {
       final c = item.coffee;
-      if (!item.state.atHome) continue;
+      // Nothing changes while it is in the freezer.
+      if (!item.state.atHome || item.frozenDate != null) continue;
       final f = Freshness.of(c,
           form: item.bagForm,
           roastDate: item.roastDate,
           openedDate: item.openedDate,
+          freezerStays: item.freezerStays,
           now: now);
       if (f == null || c.id == null) continue;
       // Slots 1–2 for the open bag, 3–4 for the unopened ones.
@@ -182,7 +184,7 @@ class FreshnessNotifications {
             payload: 'coffee/${c.id}'));
       }
 
-      if (f.readyOn.isAfter(f.roastDate)) {
+      if (f.readyOn.isAfter(f.agedFrom)) {
         at(1, f.readyOn, l10n.notifyReady(c.name), l10n.notifyReadyInfo);
       }
       at(2, f.useSoonFrom, l10n.notifyUseSoon(c.name), l10n.notifyUseSoonInfo);

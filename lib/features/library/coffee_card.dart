@@ -53,8 +53,14 @@ class CoffeeCard extends ConsumerWidget {
     // no tasting, just a discreet tag if it is at home or was bought before.
     final freshness = personal && item.state.atHome
         ? Freshness.of(c,
-            form: item.bagForm, roastDate: item.roastDate, openedDate: item.openedDate)
+            form: item.bagForm,
+            roastDate: item.roastDate,
+            openedDate: item.openedDate,
+            frozenDate: item.frozenDate,
+            freezerStays: item.freezerStays)
         : null;
+    // Said also without a roast date.
+    final frozen = personal && item.state.atHome && item.frozenDate != null;
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final notes =
@@ -129,9 +135,10 @@ class CoffeeCard extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(note!, style: t.labelMedium?.copyWith(color: scheme.outline)),
                     ],
-                    if (showState || freshness != null) ...[
+                    if (showState || freshness != null || frozen) ...[
                       const SizedBox(height: 4),
-                      _BagLine(item: item, freshness: freshness, showState: showState),
+                      _BagLine(
+                          item: item, freshness: freshness, frozen: frozen, showState: showState),
                     ],
                     if (!brief && personal && item.favoriteRecipe != null) ...[
                       const SizedBox(height: 4),
@@ -197,11 +204,16 @@ class CoffeeCard extends ConsumerWidget {
 }
 
 /// Where the bag is and how fresh: "Open · At its best · day 12",
-/// "Unopened", "Finished Oct 12", "No bag logged".
+/// "Unopened · Frozen", "Finished Oct 12", "No bag logged".
 class _BagLine extends StatelessWidget {
-  const _BagLine({required this.item, required this.freshness, required this.showState});
+  const _BagLine(
+      {required this.item,
+      required this.freshness,
+      required this.frozen,
+      required this.showState});
   final CoffeeListItem item;
   final Freshness? freshness;
+  final bool frozen;
   final bool showState;
 
   @override
@@ -211,16 +223,21 @@ class _BagLine extends StatelessWidget {
         .labelMedium
         ?.copyWith(color: Theme.of(context).colorScheme.outline);
     final f = freshness;
-    if (!showState) return f == null ? const SizedBox.shrink() : FreshnessBadge(freshness: f);
+    final badge = frozen
+        ? const FrozenBadge()
+        : f == null
+            ? null
+            : FreshnessBadge(freshness: f);
+    if (!showState) return badge ?? const SizedBox.shrink();
     final state = switch (item.state) {
       BagState.finished when item.finishedDate != null =>
         withDay(l10n.bagFinishedOn(DateFormat.MMMd().format(item.finishedDate!))),
       final s => s.label,
     };
-    if (f == null) return Text(state, style: style);
+    if (badge == null) return Text(state, style: style);
     return Row(children: [
       Text('$state · ', style: style),
-      Flexible(child: FreshnessBadge(freshness: f)),
+      Flexible(child: badge),
     ]);
   }
 }

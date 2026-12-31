@@ -199,12 +199,14 @@ class CoffeeRepository {
   Future<List<CoffeeListItem>> _library(CoffeeFilter filter) async {
     final clause = buildFilterClause(filter);
     // Same choice as currentBag(): the last opened bag at home, else the first
-    // bought still sealed, else the last bought.
+    // bought still sealed, else the last bought; those in the freezer after
+    // the others in the same state.
     final rank = 'CASE WHEN NOT ${atHomeBag('p')} THEN 2 '
         'WHEN p.opened_date IS NOT NULL THEN 0 ELSE 1 END';
     final rows = await db.rawQuery('''
       SELECT c.*, $_listColumns,
         b.roast_date AS bag_roast, b.opened_date AS bag_opened, b.form AS bag_form,
+        b.frozen_date AS bag_frozen, b.freezer_json AS bag_freezer,
         CASE WHEN NOT ${atHomeBag('b')} THEN b.finished_date END AS bag_finished,
         CASE WHEN b.id IS NULL THEN 'none'
              WHEN NOT ${atHomeBag('b')} THEN 'finished'
@@ -213,7 +215,7 @@ class CoffeeRepository {
       FROM coffees c
       LEFT JOIN purchases b ON b.id = (
         SELECT p.id FROM purchases p WHERE p.coffee_id = c.id
-        ORDER BY $rank,
+        ORDER BY $rank, p.finished_date IS NULL AND p.frozen_date IS NOT NULL,
           CASE $rank WHEN 0 THEN -p.opened_date WHEN 1 THEN p.date ELSE -p.date END,
           CASE $rank WHEN 1 THEN p.id ELSE -p.id END
         LIMIT 1)
@@ -230,26 +232,28 @@ class CoffeeRepository {
       atHomeBag('p'),
       if (filter.forms.isNotEmpty) bagInForms('p', filter.forms),
     ].join(' AND ');
-    // One row per coffee and state. SQLite takes the bare roast_date and
-    // form from the row that gives the MAX / MIN: the last opened bag, the first bought
+    // One row per coffee, state and whether in the freezer. SQLite takes the bare
+    // columns from the row that gives the MAX / MIN: the last opened bag, the first bought
     // sealed one.
     final rows = await db.rawQuery('''
       SELECT c.*, $_listColumns,
         h.roast AS bag_roast, h.opened AS bag_opened, h.form AS bag_form, NULL AS bag_finished,
+        h.frozen_date AS bag_frozen, h.freezer_json AS bag_freezer,
         h.state AS bag_state, h.bag_count
       FROM coffees c
       JOIN (
         SELECT p.coffee_id, 'open' AS state, COUNT(*) AS bag_count,
           MAX(p.opened_date) AS opened, p.roast_date AS roast, p.form AS form,
-          NULL AS first_bought
+          p.frozen_date, p.freezer_json, NULL AS first_bought
         FROM purchases p
         WHERE $bag AND p.opened_date IS NOT NULL
-        GROUP BY p.coffee_id
+        GROUP BY p.coffee_id, p.frozen_date IS NULL
         UNION ALL
-        SELECT p.coffee_id, 'unopened', COUNT(*), NULL, p.roast_date, p.form, MIN(p.date)
+        SELECT p.coffee_id, 'unopened', COUNT(*), NULL, p.roast_date, p.form,
+          p.frozen_date, p.freezer_json, MIN(p.date)
         FROM purchases p
         WHERE $bag AND p.opened_date IS NULL
-        GROUP BY p.coffee_id
+        GROUP BY p.coffee_id, p.frozen_date IS NULL
       ) h ON h.coffee_id = c.id
       WHERE ${clause.where}
       ORDER BY ${orderByFor(filter.sort, reversed: filter.sortReversed)}
@@ -257,13 +261,13 @@ class CoffeeRepository {
     return _items(rows);
   }
 
-  /// Every open bag at home, the last opened first: two of the same coffee are
-  /// two. At most 8, for the home screen widget.
+  /// Every open bag at home, the last opened first and those in the freezer at
+  /// the end: two of the same coffee are two. At most 8, for the home screen widget.
   Future<List<({Coffee coffee, Purchase bag})>> openBags() async {
     final rows = await db.rawQuery('''
       SELECT p.* FROM purchases p
       WHERE ${atHomeBag('p')} AND p.opened_date IS NOT NULL
-      ORDER BY p.opened_date DESC, p.id DESC LIMIT 8''');
+      ORDER BY p.frozen_date IS NOT NULL, p.opened_date DESC, p.id DESC LIMIT 8''');
     final coffees = <int, Coffee?>{};
     final bags = <({Coffee coffee, Purchase bag})>[];
     for (final bag in rows.map(Purchase.fromRow)) {
@@ -291,6 +295,8 @@ class CoffeeRepository {
           roastDate: _date(r['bag_roast']),
           openedDate: _date(r['bag_opened']),
           finishedDate: _date(r['bag_finished']),
+          frozenDate: _date(r['bag_frozen']),
+          freezerStays: freezerStaysFrom(r['bag_freezer']),
           bagForm: CoffeeForm.values.asNameMap()[r['bag_form']],
           state: BagState.values.byName(r['bag_state'] as String? ?? 'none'),
           bagCount: (r['bag_count'] as num?)?.toInt() ?? 0,

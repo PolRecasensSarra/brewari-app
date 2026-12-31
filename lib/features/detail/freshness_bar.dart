@@ -25,7 +25,7 @@ class FreshnessTimeline extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final df = DateFormat.MMMd();
 
-    final rest = _days(f.roastDate, f.readyOn);
+    final rest = _days(f.agedFrom, f.readyOn);
     final peak = _days(f.readyOn, f.useSoonFrom);
     final soon = _days(f.useSoonFrom, f.bestUntil);
     final total = rest + peak + soon;
@@ -33,7 +33,7 @@ class FreshnessTimeline extends StatelessWidget {
     // the rest, so an old bag does not squash it.
     final int past =
         f.stage == FreshnessStage.past ? _days(f.bestUntil, f.now).clamp(1, max(1, total)) : 0;
-    final at = past > 0 ? 1.0 : (_days(f.roastDate, f.now) / total).clamp(0.0, 1.0);
+    final at = past > 0 ? 1.0 : (_days(f.agedFrom, f.now) / total).clamp(0.0, 1.0);
 
     final segments = [
       (FreshnessStage.resting, rest),
@@ -106,7 +106,8 @@ class FreshnessTimeline extends StatelessWidget {
             alignment: WrapAlignment.spaceBetween,
             children: [
               Text(withDay(l10n.roastedOn(df.format(f.roastDate))), style: t.bodySmall),
-              Text(past > 0 ? l10n.today : withDay(l10n.bestUntil(df.format(f.bestUntil))), style: t.bodySmall),
+              if (f.frozenSince == null)
+                Text(past > 0 ? l10n.today : withDay(l10n.bestUntil(df.format(f.bestUntil))), style: t.bodySmall),
             ],
           ),
         ),

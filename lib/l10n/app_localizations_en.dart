@@ -1025,6 +1025,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openThisBag => 'Open this bag';
 
   @override
+  String get bagFrozen => 'Frozen';
+
+  @override
+  String bagFrozenOnAfter(Object date) {
+    return 'frozen $date';
+  }
+
+  @override
+  String frozenSince(Object date) {
+    return 'Since $date';
+  }
+
+  @override
+  String get freezeBag => 'Freeze';
+
+  @override
+  String get thawBag => 'Thaw';
+
+  @override
+  String get bagNowFrozen => 'Bag frozen';
+
+  @override
+  String get bagNowThawed => 'Bag thawed';
+
+  @override
+  String get inTheFreezer => 'In the freezer';
+
+  @override
+  String inFreezerSince(Object date) {
+    return 'since $date';
+  }
+
+  @override
   String get thisBag => 'This bag';
 
   @override

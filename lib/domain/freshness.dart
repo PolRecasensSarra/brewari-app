@@ -10,7 +10,10 @@ import 'models.dart';
 Freshness? freshnessOfCurrent(CoffeeDetail d) {
   final p = currentBag(d.purchases);
   if (p == null || bagStateOf(p, d.purchases) == BagState.finished) return null;
-  return Freshness.of(d.coffee, form: p.form, roastDate: p.roastDate, openedDate: p.openedDate);
+  return Freshness.of(d.coffee, form: p.form, roastDate: p.roastDate,
+      openedDate: p.openedDate,
+      frozenDate: p.frozenDate,
+      freezerStays: p.freezerStays);
 }
 
 /// Where a bag is in its life, from the roast date (and opening date).
@@ -42,6 +45,10 @@ enum FreshnessStage {
   };
 }
 
+/// The colour of a bag in the freezer, also as text.
+Color frozenColor(Brightness brightness) =>
+    brightness == Brightness.dark ? const Color(0xFF8CCBEE) : const Color(0xFF1F6A94);
+
 /// Freshness of one bag. Windows follow common specialty-roaster advice:
 /// - Whole beans need to rest (degas) after roasting: ~5 days for filter,
 ///   ~10 for espresso, ~7 for omni roasts; then they are at their best for
@@ -50,10 +57,14 @@ enum FreshnessStage {
 /// - Ground coffee needs no rest but goes flat fast: best ~1 month after
 ///   roasting while sealed and ~1 week after opening.
 /// The last week of the best window is shown as "Use soon".
+/// In the freezer a bag does not age: the clock stops the day it goes in, and
+/// goes on the day it comes out.
 class Freshness {
   Freshness._({
     required this.stage,
     required this.roastDate,
+    required this.agedFrom,
+    required this.frozenSince,
     required this.readyOn,
     required this.useSoonFrom,
     required this.bestUntil,
@@ -62,12 +73,20 @@ class Freshness {
 
   final FreshnessStage stage;
   final DateTime roastDate;
+
+  /// [roastDate] moved on by the days in the freezer: what its age counts from.
+  final DateTime agedFrom;
+
+  /// Since when it is in the freezer, or null.
+  final DateTime? frozenSince;
   final DateTime readyOn;
   final DateTime useSoonFrom;
   final DateTime bestUntil;
+
+  /// Today, or the day it went into the freezer.
   final DateTime now;
 
-  int get daysSinceRoast => _days(roastDate, now);
+  int get daysSinceRoast => _days(agedFrom, now);
 
   /// Calendar days: in UTC, as a day of a clock change has no 24 hours.
   static int _days(DateTime from, DateTime to) => DateTime.utc(to.year, to.month, to.day)
@@ -101,16 +120,21 @@ class Freshness {
       required DateTime? roastDate,
       DateTime? openedDate,
       DateTime? finishedDate,
+      DateTime? frozenDate,
+      List<FreezerStay> freezerStays = const [],
       DateTime? now}) {
     if (roastDate == null || finishedDate != null) return null;
-    final today = now ?? DateTime.now();
+    var today = now ?? DateTime.now();
+    if (frozenDate != null && frozenDate.isBefore(today)) today = frozenDate;
     final roast = DateTime(roastDate.year, roastDate.month, roastDate.day);
     final ground = (form ?? coffee.form) == CoffeeForm.ground;
-    final readyOn = _add(roast, restDaysFor(coffee, form));
-    var bestUntil = _add(roast, ground ? 30 : 42);
+    final aged = _add(roast, frozenDays(freezerStays, roast));
+    final readyOn = _add(aged, restDaysFor(coffee, form));
+    var bestUntil = _add(aged, ground ? 30 : 42);
     if (openedDate != null) {
       final opened = DateTime(openedDate.year, openedDate.month, openedDate.day);
-      bestUntil = _min(bestUntil, _add(opened, ground ? 7 : 30));
+      bestUntil = _min(
+          bestUntil, _add(opened, frozenDays(freezerStays, opened) + (ground ? 7 : 30)));
     }
     if (bestUntil.isBefore(readyOn)) bestUntil = readyOn;
     var useSoonFrom = _add(bestUntil, -7);
@@ -127,6 +151,8 @@ class Freshness {
     return Freshness._(
       stage: stage,
       roastDate: roast,
+      agedFrom: aged,
+      frozenSince: frozenDate,
       readyOn: readyOn,
       useSoonFrom: useSoonFrom,
       bestUntil: bestUntil,
@@ -136,7 +162,7 @@ class Freshness {
 
   /// For where [summary] does not fit: the days to act on ("Ready in 3 days"),
   /// or the stage when its day matters less. The colour says the rest.
-  String get shortSummary => switch (stage) {
+  String get shortSummary => frozenSince != null ? l10n.bagFrozen : switch (stage) {
     FreshnessStage.resting when _days(now, readyOn) > 0 => l10n.restingShort(_days(now, readyOn)),
     FreshnessStage.resting || FreshnessStage.useSoon => toBeginningOfSentenceCase(
       summary.split(' · ').last,
@@ -144,8 +170,10 @@ class Freshness {
     FreshnessStage.peak || FreshnessStage.past => stage.label,
   };
 
-  /// Short line such as "Resting · ready in 3 days" or "At its best · day 12".
+  /// Short line such as "Resting · ready in 3 days", "At its best · day 12" or
+  /// "Frozen".
   String get summary {
+    if (frozenSince != null) return l10n.bagFrozen;
     final ready = _days(now, readyOn), left = _days(now, bestUntil);
     return switch (stage) {
       FreshnessStage.resting when ready <= 0 => l10n.restingReadyToday,

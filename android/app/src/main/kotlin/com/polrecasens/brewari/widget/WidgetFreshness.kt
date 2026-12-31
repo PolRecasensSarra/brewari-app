@@ -9,6 +9,8 @@ data class BagDates(
     val ready: LocalDate,
     val useSoon: LocalDate,
     val best: LocalDate,
+    /** What its age counts from: later than [roast] when it has been in the freezer. */
+    val aged: LocalDate = roast,
 )
 
 enum class Stage(val color: Int) {
@@ -21,15 +23,24 @@ enum class Stage(val color: Int) {
 /** The colour of a bag without a roast date. */
 const val NO_DATE_COLOR = 0xFF84746A.toInt()
 
+/** The dot of a bag in the freezer. */
+const val FROZEN_COLOR = 0xFF4A9CC9.toInt()
+
 /** A part of the bar, as long as its [days]. */
 data class Segment(val stage: Stage, val days: Int)
 
-/** What the widgets say about a bag on the day [today], in the language of [words]. */
+/**
+ * What the widgets say about a bag on the day [now], in the language of [words]. [frozen]: since
+ * when it is in the freezer, where it does not age.
+ */
 class WidgetFreshness(
     private val dates: BagDates,
-    private val today: LocalDate,
+    now: LocalDate,
     private val words: WidgetWords,
+    private val frozen: LocalDate? = null,
 ) {
+  private val today = if (frozen != null && frozen < now) frozen else now
+
   val stage =
       when {
         today < dates.ready -> Stage.RESTING
@@ -38,7 +49,10 @@ class WidgetFreshness(
         else -> Stage.PAST
       }
 
-  val label = words.stage(stage)
+  val label = if (frozen != null) words.frozen else words.stage(stage)
+
+  /** Of the dot beside [label]. */
+  val color = if (frozen != null) FROZEN_COLOR else stage.color
 
   private val toReady = days(today, dates.ready)
   private val toBest = days(today, dates.best)
@@ -48,27 +62,35 @@ class WidgetFreshness(
 
   /** The line under the stage. */
   val detail =
-      when (stage) {
-        Stage.RESTING -> ready
-        Stage.PEAK -> words.daysLeft(toBest)
-        Stage.USE_SOON -> if (toBest == 1) words.lastDay else words.daysLeft(toBest)
-        Stage.PAST -> words.since(words.date(dates.best))
+      when {
+        frozen != null -> words.since(words.date(frozen))
+        stage == Stage.RESTING -> ready
+        stage == Stage.PEAK -> words.daysLeft(toBest)
+        stage == Stage.USE_SOON -> if (toBest == 1) words.lastDay else words.daysLeft(toBest)
+        else -> words.since(words.date(dates.best))
       }
 
   val startLabel = words.roasted(words.date(dates.roast))
+
+  /** Empty in the freezer: that day moves on. */
   val endLabel =
-      if (stage == Stage.PAST) words.today else words.until(words.date(dates.best))
+      when {
+        frozen != null -> ""
+        stage == Stage.PAST -> words.today
+        else -> words.until(words.date(dates.best))
+      }
 
   /** The same line as `Freshness.summary` in the app. */
   val summary: String
     get() {
+      if (frozen != null) return label
       val more =
           when (stage) {
             Stage.RESTING ->
                 if (toReady == 1) words.butReadyTomorrow else words.butReadyIn(toReady)
             Stage.USE_SOON -> if (toBest == 1) words.butLastDay else words.butDaysLeft(toBest)
             Stage.PEAK,
-            Stage.PAST -> words.dayNumber(days(dates.roast, today))
+            Stage.PAST -> words.dayNumber(days(dates.aged, today))
           }
       return "$label · $more"
     }
@@ -80,7 +102,7 @@ class WidgetFreshness(
   val marker: Float
 
   init {
-    val rest = days(dates.roast, dates.ready)
+    val rest = days(dates.aged, dates.ready)
     val peak = days(dates.ready, dates.useSoon)
     val soon = days(dates.useSoon, dates.best)
     val total = rest + peak + soon
@@ -96,7 +118,7 @@ class WidgetFreshness(
             )
             .filter { it.days > 0 }
     marker =
-        if (past > 0) 1f else (days(dates.roast, today).toFloat() / total).coerceIn(0f, 1f)
+        if (past > 0) 1f else (days(dates.aged, today).toFloat() / total).coerceIn(0f, 1f)
   }
 
   private companion object {

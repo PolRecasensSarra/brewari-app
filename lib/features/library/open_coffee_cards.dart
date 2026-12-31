@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../core/theme.dart';
 import '../../domain/catalog_coffee.dart';
@@ -25,6 +26,8 @@ class OpenCoffeeCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (_, box) {
+      // The same coffee twice, in the freezer and out: only one flies.
+      final seen = <int?>{};
       final width = box.maxWidth - 32;
       if (items.length == 1) {
         return Padding(
@@ -41,7 +44,10 @@ class OpenCoffeeCards extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 10,
-            children: [for (final i in items) OpenCoffeeCard(i, width: width - 36)],
+            children: [
+              for (final i in items)
+                OpenCoffeeCard(i, width: width - 36, hero: seen.add(i.coffee.id)),
+            ],
           ),
         ),
       );
@@ -51,9 +57,12 @@ class OpenCoffeeCards extends StatelessWidget {
 
 /// An open bag: its photo across the card and its freshness as a bar.
 class OpenCoffeeCard extends StatelessWidget {
-  const OpenCoffeeCard(this.item, {super.key, required this.width});
+  const OpenCoffeeCard(this.item, {super.key, required this.width, this.hero = true});
   final CoffeeListItem item;
   final double width;
+
+  /// Flies the photo to the coffee's page, as in [CoffeeCard].
+  final bool hero;
 
   static const photoHeight = 176.0;
 
@@ -67,6 +76,8 @@ class OpenCoffeeCard extends StatelessWidget {
       form: item.bagForm,
       roastDate: item.roastDate,
       openedDate: item.openedDate,
+      frozenDate: item.frozenDate,
+      freezerStays: item.freezerStays,
     );
     final notes = c.roasterNotes.isNotEmpty ? c.roasterNotes : c.flavorTags;
     return SizedBox(
@@ -83,7 +94,9 @@ class OpenCoffeeCard extends StatelessWidget {
                   SizedBox(
                     width: width,
                     height: photoHeight,
-                    child: Hero(tag: 'coffee-thumb-${c.id}', child: _OpenPhoto(c)),
+                    child: hero
+                        ? Hero(tag: 'coffee-thumb-${c.id}', child: _OpenPhoto(c))
+                        : _OpenPhoto(c),
                   ),
                   if (c.isFavorite)
                     Positioned(
@@ -190,6 +203,9 @@ class OpenCoffeeCard extends StatelessWidget {
                     if (freshness != null) ...[
                       const SizedBox(height: 12),
                       OpenFreshness(freshness),
+                    ] else if (item.frozenDate != null) ...[
+                      const SizedBox(height: 12),
+                      _FrozenLine(item.frozenDate!),
                     ],
                   ],
                 ),
@@ -203,7 +219,7 @@ class OpenCoffeeCard extends StatelessWidget {
 }
 
 /// How fresh an open bag is: the stages of its life, each as long as it lasts,
-/// with a dot on today.
+/// with a dot on today, or a snowflake on the day it went into the freezer.
 class OpenFreshness extends StatelessWidget {
   const OpenFreshness(this.freshness, {super.key});
   final Freshness freshness;
@@ -219,13 +235,13 @@ class OpenFreshness extends StatelessWidget {
     final dark = scheme.brightness == Brightness.dark;
     Color barColor(FreshnessStage s) => dark ? s.textColor(Brightness.dark) : s.color;
 
-    final rest = _days(f.roastDate, f.readyOn);
+    final rest = _days(f.agedFrom, f.readyOn);
     final peak = _days(f.readyOn, f.useSoonFrom);
     final soon = _days(f.useSoonFrom, f.bestUntil);
     final total = max(1, rest + peak + soon);
     // At least a day, and at most as long as the rest, as in FreshnessTimeline.
     final past = f.stage == FreshnessStage.past ? _days(f.bestUntil, f.now).clamp(1, total) : 0;
-    final at = past > 0 ? 1.0 : (_days(f.roastDate, f.now) / total).clamp(0.0, 1.0);
+    final at = past > 0 ? 1.0 : (_days(f.agedFrom, f.now) / total).clamp(0.0, 1.0);
     final segments = [
       (FreshnessStage.resting, rest),
       (FreshnessStage.peak, peak),
@@ -236,7 +252,6 @@ class OpenFreshness extends StatelessWidget {
     // "At its best · day 16": the stage, then the days.
     final parts = f.summary.split(' · ');
     final days = parts.last;
-    const text = TextStyle(fontSize: 13, height: 1.35);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -268,38 +283,72 @@ class OpenFreshness extends StatelessWidget {
               // Today.
               Align(
                 alignment: Alignment(at * 2 - 1, 0),
-                child: Container(
-                  key: const ValueKey('open-today'),
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: barColor(f.stage),
-                    border: Border.all(color: scheme.surfaceContainerLow, width: 3),
-                  ),
-                ),
+                child: f.frozenSince != null
+                    ? ColoredBox(
+                        key: const ValueKey('open-frozen'),
+                        color: scheme.surfaceContainerLow,
+                        child: Icon(Icons.ac_unit, size: 14, color: frozenColor(scheme.brightness)),
+                      )
+                    : Container(
+                        key: const ValueKey('open-today'),
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: barColor(f.stage),
+                          border: Border.all(color: scheme.surfaceContainerLow, width: 3),
+                        ),
+                      ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 5),
-        // With large text they go one under the other.
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 12,
-          children: [
-            Text(
-              parts.first,
-              style: text.copyWith(
-                fontWeight: FontWeight.w600,
-                color: f.stage.textColor(scheme.brightness),
-              ),
-            ),
-            Text(
-              days[0].toUpperCase() + days.substring(1),
-              style: text.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ],
+        if (f.frozenSince case final since?)
+          _FrozenLine(since)
+        else
+          _TwoEnds(
+            parts.first,
+            days[0].toUpperCase() + days.substring(1),
+            color: f.stage.textColor(scheme.brightness),
+          ),
+      ],
+    );
+  }
+}
+
+/// "Frozen", and since when.
+class _FrozenLine extends StatelessWidget {
+  const _FrozenLine(this.since);
+  final DateTime since;
+
+  @override
+  Widget build(BuildContext context) => _TwoEnds(
+    l10n.bagFrozen,
+    withDay(l10n.frozenSince(DateFormat.MMMd().format(since))),
+    color: frozenColor(Theme.of(context).brightness),
+  );
+}
+
+/// The line under the bar: [start] in [color] and [end] at the other side. With
+/// large text they go one under the other.
+class _TwoEnds extends StatelessWidget {
+  const _TwoEnds(this.start, this.end, {required this.color});
+  final String start;
+  final String end;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    const text = TextStyle(fontSize: 13, height: 1.35);
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 12,
+      children: [
+        Text(start, style: text.copyWith(fontWeight: FontWeight.w600, color: color)),
+        Text(
+          end,
+          style: text.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );

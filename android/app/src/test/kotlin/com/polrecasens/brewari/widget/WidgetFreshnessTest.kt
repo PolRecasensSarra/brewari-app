@@ -149,6 +149,35 @@ class WidgetFreshnessTest {
   }
 
   @Test
+  fun `in the freezer it stays as on the day it went in`() {
+    val f =
+        WidgetFreshness(bag(roast, 7, 40), roast.plusDays(90), WidgetWords.CATALAN, roast.plusDays(10))
+    assertEquals(Stage.PEAK, f.stage)
+    assertEquals("Congelada", f.label)
+    assertEquals("Congelada", f.summary)
+    assertEquals("Des del 20 des", f.detail)
+    assertEquals("Torrat 10 des", f.startLabel)
+    assertEquals("", f.endLabel)
+    assertEquals(FROZEN_COLOR, f.color)
+    assertEquals(0.25f, f.marker, 0f)
+    assertEquals("Frozen", WidgetWords.ENGLISH.frozen)
+    assertEquals("Congelada", WidgetWords.SPANISH.frozen)
+  }
+
+  @Test
+  fun `out of the freezer its age goes on without those days`() {
+    // 45 days in the freezer.
+    val dates = bag(roast.plusDays(45), 7, 40).copy(roast = roast)
+    val f = WidgetFreshness(dates, roast.plusDays(57), WidgetWords.ENGLISH)
+    assertEquals("At its best · day 12", f.summary)
+    assertEquals("28 days left", f.detail)
+    assertEquals("Roasted Dec 10", f.startLabel)
+    assertEquals(on(12).segments, f.segments)
+    assertEquals(on(12).marker, f.marker, 0f)
+    assertEquals(Stage.PEAK.color, f.color)
+  }
+
+  @Test
   fun `clock changes lose no day`() {
     val zone = TimeZone.getDefault()
     TimeZone.setDefault(TimeZone.getTimeZone("Europe/Madrid"))

@@ -538,6 +538,36 @@
   "markAsFinished": "Mark as finished",
   "bagNowOpened": "Bag opened",
   "openThisBag": "Open this bag",
+  "bagFrozen": "Frozen",
+  "bagFrozenOnAfter": "frozen {date}",
+  "@bagFrozenOnAfter": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "frozenSince": "Since {date}",
+  "@frozenSince": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "freezeBag": "Freeze",
+  "thawBag": "Thaw",
+  "bagNowFrozen": "Bag frozen",
+  "bagNowThawed": "Bag thawed",
+  "inTheFreezer": "In the freezer",
+  "inFreezerSince": "since {date}",
+  "@inFreezerSince": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
   "thisBag": "This bag",
   "moreUnopened": "{n} more unopened",
   "@moreUnopened": {

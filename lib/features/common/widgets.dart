@@ -474,6 +474,26 @@ class RatingInput extends StatelessWidget {
   }
 }
 
+/// Says that a bag is in the freezer.
+class FrozenBadge extends StatelessWidget {
+  const FrozenBadge({super.key, this.style});
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = frozenColor(Theme.of(context).brightness);
+    final text = (style ?? Theme.of(context).textTheme.labelMedium)
+        ?.copyWith(color: color, fontWeight: FontWeight.w600);
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.ac_unit, size: (text?.fontSize ?? 12) + 2, color: color),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(l10n.bagFrozen, maxLines: 1, overflow: TextOverflow.ellipsis, style: text),
+      ),
+    ]);
+  }
+}
+
 /// Coloured dot + one-line freshness summary ("At its best · day 12").
 class FreshnessBadge extends StatelessWidget {
   const FreshnessBadge({super.key, required this.freshness, this.style});
@@ -497,6 +517,7 @@ class FreshnessBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (freshness.frozenSince != null) return FrozenBadge(style: style);
     final color = freshness.stage.color;
     final text = (style ?? Theme.of(context).textTheme.labelMedium)
         ?.copyWith(
