@@ -90,6 +90,7 @@
   "reportProblem": "Informar de un problema",
   "noEmailApp": "No hay ninguna app de correo. Escribe a {email}",
   "problemSubject": "Problema con Brewari",
+  "privacyPolicy": "Política de privacidad",
   "licenses": "Licencias",
   "version": "Versión",
   "searchCurrency": "Busca una moneda o un código",

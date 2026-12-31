@@ -335,6 +335,9 @@ class AppLocalizationsCa extends AppLocalizations {
   String get problemSubject => 'Problema amb Brewari';
 
   @override
+  String get privacyPolicy => 'Política de privacitat';
+
+  @override
   String get licenses => 'Llicències';
 
   @override

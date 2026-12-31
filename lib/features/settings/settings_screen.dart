@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
+import '../../data/privacy_policy.dart';
 import '../../data/problem_email.dart';
 import '../../domain/account.dart';
 import '../../domain/currencies.dart';
@@ -58,6 +59,18 @@ class SettingsScreen extends ConsumerWidget {
     if (!opened && context.mounted) {
       showAppMessage(context, l10n.noEmailApp(supportEmail),
           icon: Icons.error_outline);
+    }
+  }
+
+  Future<void> _openPrivacyPolicy(BuildContext context, WidgetRef ref) async {
+    var opened = false;
+    try {
+      opened = await ref.read(openLinkProvider)(privacyPolicyLink());
+    } on Exception {
+      // No browser: said below.
+    }
+    if (!opened && context.mounted) {
+      showAppMessage(context, l10n.couldNotOpenPage, icon: Icons.error_outline);
     }
   }
 
@@ -199,6 +212,12 @@ class SettingsScreen extends ConsumerWidget {
             leading: const Icon(Icons.flag_outlined),
             title: Text(l10n.reportProblem),
             onTap: () => _reportProblem(context, ref),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.shield_outlined),
+            title: Text(l10n.privacyPolicy),
+            onTap: () => _openPrivacyPolicy(context, ref),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,

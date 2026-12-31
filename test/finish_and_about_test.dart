@@ -11,6 +11,7 @@ import 'package:brewari/domain/models.dart';
 import 'package:brewari/features/common/widgets.dart';
 import 'package:brewari/features/detail/coffee_detail_screen.dart';
 import 'package:brewari/features/settings/settings_screen.dart';
+import 'package:brewari/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -140,6 +141,34 @@ void main() {
       await tester.tap(find.text('Report a problem'));
       await settle(tester);
       expect(find.textContaining(supportEmail), findsOneWidget);
+    });
+
+    for (final (language, title, page) in [
+      ('en', 'Privacy policy', 'https://brewari.pages.dev/privacy/'),
+      ('ca', 'Política de privacitat', 'https://brewari.pages.dev/ca/privacitat/'),
+      ('es', 'Política de privacidad', 'https://brewari.pages.dev/es/privacidad/'),
+    ]) {
+      testWidgets('opens the privacy policy in $language', (tester) async {
+        useLanguage(language);
+        addTearDown(() => useLanguage('en'));
+        await openRepo(tester);
+        final asked = <Uri>[];
+        await pump(tester, const SettingsScreen(), openLink: (link) async {
+          asked.add(link);
+          return true;
+        });
+        await tester.tap(find.text(title));
+        await settle(tester);
+        expect(asked.single.toString(), page);
+      });
+    }
+
+    testWidgets('says when the privacy policy cannot be opened', (tester) async {
+      await openRepo(tester);
+      await pump(tester, const SettingsScreen(), openLink: (_) async => false);
+      await tester.tap(find.text('Privacy policy'));
+      await settle(tester);
+      expect(find.text('Could not open the page'), findsOneWidget);
     });
   });
 }
