@@ -9,6 +9,7 @@ import 'package:brewari/data/sync/library_items.dart';
 import 'package:brewari/data/widgets/widget_data.dart';
 import 'package:brewari/data/coffee_repository.dart';
 import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/enums.dart';
 import 'package:brewari/domain/freshness.dart';
 import 'package:brewari/domain/models.dart';
 import 'package:brewari/features/common/widgets.dart';
@@ -239,6 +240,19 @@ void main() {
       day(37).add(const Duration(hours: 10)),
       DateTime(2026, 11, 1 + 65, 10),
     ]);
+  });
+
+  test('ground coffee needs no rest after the freezer either', () {
+    // In on the day it was roasted, out early on a later one.
+    final ground = CoffeeListItem(Coffee(id: 1, name: 'A'), null, 1,
+        roastDate: roast,
+        bagForm: CoffeeForm.ground,
+        freezerStays: [(from: roast, to: day(20))],
+        state: BagState.unopened,
+        bagCount: 1);
+    final plan = FreshnessNotifications.planReminders(
+        [ground], day(20).add(const Duration(hours: 8)));
+    expect([for (final r in plan) r.id], [14]);
   });
 
   test('the widgets get it, those in the freezer at the end', () {

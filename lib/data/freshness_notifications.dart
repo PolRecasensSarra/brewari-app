@@ -184,7 +184,7 @@ class FreshnessNotifications {
             payload: 'coffee/${c.id}'));
       }
 
-      if (f.readyOn.isAfter(f.roastDate)) {
+      if (f.readyOn.isAfter(f.agedFrom)) {
         at(1, f.readyOn, l10n.notifyReady(c.name), l10n.notifyReadyInfo);
       }
       at(2, f.useSoonFrom, l10n.notifyUseSoon(c.name), l10n.notifyUseSoonInfo);
