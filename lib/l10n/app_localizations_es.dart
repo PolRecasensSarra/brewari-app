@@ -2858,4 +2858,38 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tileFrenchPress => 'Prensa';
+
+  @override
+  String get brewTimer => 'Cronómetro';
+
+  @override
+  String get brewStop => 'Parar';
+
+  @override
+  String brewUntil(String name, String time) {
+    return '$name hasta $time';
+  }
+
+  @override
+  String brewEnds(String time) {
+    return 'Hasta $time';
+  }
+
+  @override
+  String brewStopped(String result) {
+    return 'Parado · $result';
+  }
+
+  @override
+  String get brewReady => 'Listo';
+
+  @override
+  String brewOver(String time) {
+    return '$time de más';
+  }
+
+  @override
+  String brewUnder(String time) {
+    return '$time menos';
+  }
 }

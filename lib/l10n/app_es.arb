@@ -801,5 +801,13 @@
   "statSpent": "gastados",
   "wrappedDifferentSpoken": "{n, plural, =1{{count} cafés distintos, de 1 bolsa} other{{count} cafés distintos, de {n} bolsas}}",
   "washedAt": "Lavado en",
-  "tileFrenchPress": "Prensa"
+  "tileFrenchPress": "Prensa",
+  "brewTimer": "Cronómetro",
+  "brewStop": "Parar",
+  "brewUntil": "{name} hasta {time}",
+  "brewEnds": "Hasta {time}",
+  "brewStopped": "Parado · {result}",
+  "brewReady": "Listo",
+  "brewOver": "{time} de más",
+  "brewUnder": "{time} menos"
 }

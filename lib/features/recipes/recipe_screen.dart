@@ -15,6 +15,7 @@ import '../common/widgets.dart';
 import '../common/equipment_glyph.dart';
 import '../common/keep_screen_on.dart';
 import '../detail/recipes_section.dart';
+import 'brew_timer.dart';
 
 /// Full-screen view of one recipe, readable while brewing. The coffee is
 /// shown as compact context; tapping it opens the coffee sheet.
@@ -39,12 +40,22 @@ class RecipeScreen extends ConsumerWidget {
   }
 }
 
-class _RecipeView extends ConsumerWidget {
+class _RecipeView extends ConsumerStatefulWidget {
   const _RecipeView({required this.recipe, required this.detail});
   final Recipe recipe;
   final CoffeeDetail detail;
 
-  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<_RecipeView> createState() => _RecipeViewState();
+}
+
+class _RecipeViewState extends ConsumerState<_RecipeView> {
+  final _values = GlobalKey();
+
+  Recipe get recipe => widget.recipe;
+  CoffeeDetail get detail => widget.detail;
+
+  Future<void> _delete(BuildContext context) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
@@ -63,7 +74,7 @@ class _RecipeView extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final equipment = detail.equipment[recipe.equipmentId];
@@ -73,6 +84,7 @@ class _RecipeView extends ConsumerWidget {
         if (recipe.values[p.key] != null && '${recipe.values[p.key]}'.isNotEmpty) p,
     ];
     final pour = RecipePour.of(recipe, equipment);
+    final marks = brewMarks(recipe, equipment);
     final others = [for (final r in detail.recipes) if (r.id != recipe.id) r];
 
     return Scaffold(
@@ -108,7 +120,7 @@ class _RecipeView extends ConsumerWidget {
                       ..isFavorite = false
                       ..name = [recipe.name, l10n.copySuffix].whereType<String>().join(' '));
               } else if (v == 'delete') {
-                _delete(context, ref);
+                _delete(context);
               }
             },
             itemBuilder: (_) => [
@@ -118,65 +130,78 @@ class _RecipeView extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-        children: [
-          _CoffeeContext(detail: detail),
-
-          // ------------------------------------------------- equipment + values
-          SectionLabel(equipment?.name ?? l10n.equipment,
-              trailing: equipmentGlyph(equipment?.type,
-                  size: 20, color: scheme.primary)),
-          if ((equipment?.grinder ?? '').isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(l10n.grinderNamed(equipment!.grinder!), style: t.bodyMedium),
+      // The page goes on under the timer.
+      extendBody: true,
+      bottomNavigationBar: marks.isEmpty
+          ? null
+          : BrewTimerBar(
+              key: ValueKey(recipe.id),
+              marks: marks,
+              isShot: equipment!.type == EquipmentType.espressoMachine,
+              values: _values,
             ),
-          if (shown.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(l10n.noSettingsTapEdit, style: t.bodyMedium),
-              ),
-            )
-          else
-            _ValuesCard(recipe: recipe, params: shown, pour: pour),
+      body: Builder(
+        builder: (context) => ListView(
+          padding: EdgeInsets.fromLTRB(
+              20, 8, 20, marks.isEmpty ? 40 : MediaQuery.paddingOf(context).bottom),
+          children: [
+            _CoffeeContext(detail: detail),
 
-          // ------------------------------------------------- result
-          if (recipe.rating != null || (recipe.notes ?? '').isNotEmpty) ...[
-            SectionLabel(l10n.result),
-            if (recipe.rating != null)
-              Row(children: [
-                RatingStars(rating: recipe.rating, size: 26),
-                const SizedBox(width: 10),
-                Text(decimalText(recipe.rating!, 1), style: t.titleLarge),
-              ]),
-            if ((recipe.notes ?? '').isNotEmpty)
+            // ------------------------------------------------- equipment + values
+            SectionLabel(equipment?.name ?? l10n.equipment,
+                trailing: equipmentGlyph(equipment?.type,
+                    size: 20, color: scheme.primary)),
+            if ((equipment?.grinder ?? '').isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(recipe.notes!,
-                    style: t.bodyLarge?.copyWith(fontStyle: FontStyle.italic)),
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(l10n.grinderNamed(equipment!.grinder!), style: t.bodyMedium),
               ),
-          ],
-
-          // ------------------------------------------------- other recipes
-          if (others.isNotEmpty) ...[
-            SectionLabel(l10n.otherRecipes),
-            Wrap(spacing: 8, runSpacing: 6, children: [
-              for (final o in others)
-                ActionChip(
-                  avatar: equipmentGlyph(detail.equipment[o.equipmentId]?.type,
-                      fallback: Icons.coffee,
-                      size: 18),
-                  label: Text('${detail.equipment[o.equipmentId]?.name ?? ''} · ${o.title}'),
-                  onPressed: () => context.pushReplacement('/recipe/${o.id}'),
+            if (shown.isEmpty)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(l10n.noSettingsTapEdit, style: t.bodyMedium),
                 ),
-            ]),
+              )
+            else
+              _ValuesCard(key: _values, recipe: recipe, params: shown, pour: pour),
+
+            // ------------------------------------------------- result
+            if (recipe.rating != null || (recipe.notes ?? '').isNotEmpty) ...[
+              SectionLabel(l10n.result),
+              if (recipe.rating != null)
+                Row(children: [
+                  RatingStars(rating: recipe.rating, size: 26),
+                  const SizedBox(width: 10),
+                  Text(decimalText(recipe.rating!, 1), style: t.titleLarge),
+                ]),
+              if ((recipe.notes ?? '').isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(recipe.notes!,
+                      style: t.bodyLarge?.copyWith(fontStyle: FontStyle.italic)),
+                ),
+            ],
+
+            // ------------------------------------------------- other recipes
+            if (others.isNotEmpty) ...[
+              SectionLabel(l10n.otherRecipes),
+              Wrap(spacing: 8, runSpacing: 6, children: [
+                for (final o in others)
+                  ActionChip(
+                    avatar: equipmentGlyph(detail.equipment[o.equipmentId]?.type,
+                        fallback: Icons.coffee,
+                        size: 18),
+                    label: Text('${detail.equipment[o.equipmentId]?.name ?? ''} · ${o.title}'),
+                    onPressed: () => context.pushReplacement('/recipe/${o.id}'),
+                  ),
+              ]),
+            ],
+            const SizedBox(height: 16),
+            Text(withDay(l10n.updatedOn(DateFormat.yMMMd().format(recipe.updatedAt))),
+                style: t.bodySmall?.copyWith(color: scheme.outline)),
           ],
-          const SizedBox(height: 16),
-          Text(withDay(l10n.updatedOn(DateFormat.yMMMd().format(recipe.updatedAt))),
-              style: t.bodySmall?.copyWith(color: scheme.outline)),
-        ],
+        ),
       ),
     );
   }
@@ -286,7 +311,7 @@ class RecipePour {
 /// The values of a recipe: the coffee and the water first and large, the rest
 /// under them.
 class _ValuesCard extends StatelessWidget {
-  const _ValuesCard({required this.recipe, required this.params, required this.pour});
+  const _ValuesCard({super.key, required this.recipe, required this.params, required this.pour});
   final Recipe recipe;
   final List<EquipmentParam> params;
   final RecipePour? pour;
