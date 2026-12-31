@@ -598,7 +598,9 @@ void main() {
 
   testWidgets('a photo gives its main colour; a missing or broken one, brown', (tester) async {
     final folder = Directory.systemTemp.createTempSync('brewari_wrapped_');
-    addTearDown(() => folder.deleteSync(recursive: true));
+    addTearDown(() {
+      if (folder.existsSync()) folder.deleteSync(recursive: true);
+    });
     await tester.runAsync(() async {
       Future<String> photo(Color color) async {
         final recorder = ui.PictureRecorder();
@@ -635,6 +637,14 @@ void main() {
       // No time for any: it goes on without them.
       final late = await loadWrappedPhotos(data, null, limit: Duration.zero);
       expect(late.of(data.coffees[0]).image, isNull);
+      // It is still reading the photo, and Windows deletes no open file.
+      for (var i = 0; i < 100 && folder.existsSync(); i++) {
+        try {
+          folder.deleteSync(recursive: true);
+        } on FileSystemException {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      }
     });
   });
 
