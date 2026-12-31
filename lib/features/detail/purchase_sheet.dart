@@ -122,14 +122,31 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
       _thawed = (since: p.frozenDate!, stays: p.freezerStays);
       p.thaw(DateTime.now());
     } else if (_thawed case final before?) {
-      // The bag may have been moved to a later day meanwhile.
-      p.frozenDate = before.since.isBefore(p.date) ? p.date : before.since;
+      p.frozenDate = before.since;
       p.freezerStays = before.stays;
+      _dropImpossibleFreezer();
     } else {
       final today = DateTime.now();
       p.frozenDate = _freezerFrom.isAfter(today) ? _freezerFrom : today;
     }
   });
+
+  /// The bag was bought on another day: what it was in the freezer before that
+  /// cannot be, and is forgotten.
+  void _dropImpossibleFreezer() {
+    final bought = DateUtils.dateOnly(p.date);
+    bool before(DateTime d) => DateUtils.dateOnly(d).isBefore(bought);
+    if (p.frozenDate case final since? when before(since) || since.isAfter(DateTime.now())) {
+      p.frozenDate = null;
+    }
+    if (p.freezerStays.any((s) => before(s.from))) {
+      p.freezerStays = [
+        for (final s in p.freezerStays)
+          if (!before(s.from)) s,
+      ];
+    }
+    if (_thawed case final t? when before(t.since)) _thawed = null;
+  }
 
   static String _priceText(double? v) {
     if (v == null) return '';
@@ -430,8 +447,8 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
               value: p.date,
               onChanged: (d) => setState(() {
                 p.date = d ?? p.date;
-                // Keep opened / finished / frozen on or after the day it was bought.
-                if (p.frozenDate != null && p.frozenDate!.isBefore(p.date)) p.frozenDate = p.date;
+                _dropImpossibleFreezer();
+                // Keep opened / finished on or after the day it was bought.
                 if (p.openedDate != null && p.openedDate!.isBefore(p.date)) p.openedDate = p.date;
                 if (p.finishedDate != null && p.finishedDate!.isBefore(p.openedDate ?? p.date)) {
                   p.finishedDate = p.openedDate ?? p.date;

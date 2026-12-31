@@ -379,7 +379,63 @@ void main() {
       expect(bag.freezerStays, [(from: ago(8), to: ago(0))]);
     });
 
-    testWidgets('never in the freezer before it was bought', (tester) async {
+    testWidgets('frozen on the day it was bought it stays, what came before does not', (tester) async {
+      final repo = await pumpBag(
+          tester,
+          (id) => Purchase(
+              coffeeId: id,
+              date: ago(1),
+              roastDate: ago(20),
+              frozenDate: ago(0),
+              freezerStays: [(from: ago(1), to: ago(0))]));
+      await tap(tester, find.byTooltip('Edit bag').first);
+      Switch toggle() => tester.widget<Switch>(find.byType(Switch));
+
+      // On the same day it can be.
+      final bought = find.text('Today').at(0);
+      await tap(tester, bought);
+      expect(toggle().value, isTrue);
+      await tap(tester, find.text('Save changes'));
+      final bag = await saved(tester, repo);
+      expect(bag.isFrozen, isTrue);
+      expect(bag.freezerStays, isEmpty);
+    });
+
+    testWidgets('a purchase moved past the freezer, and back', (tester) async {
+      final repo = await pumpBag(tester,
+          (id) => Purchase(coffeeId: id, date: ago(20), roastDate: ago(20), frozenDate: ago(8)));
+      await tap(tester, find.byTooltip('Edit bag').first);
+      Switch toggle() => tester.widget<Switch>(find.byType(Switch));
+      expect(toggle().value, isTrue);
+      await tap(tester, find.text('Yesterday').at(1));
+      expect(toggle().value, isFalse);
+
+      // On again, it is from today, and its calendar opens.
+      await tap(tester, find.byType(Switch));
+      await tap(tester, find.textContaining('since '));
+      await tester.tap(find.text('OK'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+
+      await tap(tester, find.text('Save changes'));
+      final bag = await saved(tester, repo);
+      expect(DateUtils.isSameDay(bag.frozenDate, ago(0)), isTrue);
+      expect(bag.freezerStays, isEmpty);
+    });
+
+    testWidgets('a purchase in the future corrected: not frozen in the future', (tester) async {
+      final repo = await pumpBag(
+          tester,
+          (id) => Purchase(
+              coffeeId: id, date: ago(-5), roastDate: ago(20), frozenDate: ago(-5)));
+      await tap(tester, find.byTooltip('Edit bag').first);
+      await tap(tester, find.text('Yesterday').at(1));
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      await tap(tester, find.text('Save changes'));
+      expect((await saved(tester, repo)).wasFrozen, isFalse);
+    });
+
+    testWidgets('off, bought later and on: from today', (tester) async {
       final repo = await pumpBag(tester,
           (id) => Purchase(coffeeId: id, date: ago(20), roastDate: ago(20), frozenDate: ago(8)));
       await tap(tester, find.byTooltip('Edit bag').first);
@@ -388,8 +444,8 @@ void main() {
       await tap(tester, find.byType(Switch));
       await tap(tester, find.text('Save changes'));
       final bag = await saved(tester, repo);
-      expect(DateUtils.isSameDay(bag.date, ago(1)), isTrue);
-      expect(DateUtils.isSameDay(bag.frozenDate, bag.date), isTrue);
+      expect(DateUtils.isSameDay(bag.frozenDate, ago(0)), isTrue);
+      expect(bag.freezerStays, isEmpty);
     });
 
     testWidgets('on and off by mistake leaves no trace', (tester) async {
