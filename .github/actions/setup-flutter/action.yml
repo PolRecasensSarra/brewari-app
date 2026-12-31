@@ -8,7 +8,7 @@ description: >
 
 inputs:
   flutter-version:
-    description: Stable Flutter version to install, e.g. 3.38.3.
+    description: Stable Flutter version to install, e.g. 3.50.4.
     required: true
 
 runs:

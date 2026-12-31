@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show MatrixUtils, RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -152,6 +152,10 @@ List<_Written> _written(Map<String, dynamic> screen) {
 
 double _axis(TextStyle style, String axis) =>
     style.fontVariations!.singleWhere((v) => v.axis == axis).value;
+
+/// The X. `find.byTooltip` does not know the Tooltip of material_ui when it is
+/// kept out of the semantics, as this one.
+final _close = find.byWidgetPredicate((w) => w is Tooltip && w.message == 'Close');
 
 void main() {
   setUpAll(loadMona);
@@ -658,7 +662,7 @@ void main() {
       _onChannel(tester, 'brewari/screen', (call) async => asked.add(call.arguments));
       await _app(tester, () => _december);
       for (final leave in [
-        () => tester.tap(find.byTooltip('Close')),
+        () => tester.tap(_close),
         () => tester.binding.handlePopRoute(),
       ]) {
         await tester.tap(find.byType(WrappedCard));
@@ -781,7 +785,7 @@ void _compare(WidgetTester tester, String where, Map<String, dynamic> screen) {
   }
 
   final boxes = <(String, List<Rect>)>[
-    ('x', [for (final e in find.byTooltip('Close').evaluate()) _boxOf(e)]),
+    ('x', [for (final e in _close.evaluate()) _boxOf(e)]),
     (
       'tile',
       [

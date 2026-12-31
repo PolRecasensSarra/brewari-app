@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../domain/enums.dart';
 
@@ -8,12 +8,23 @@ class AppTheme {
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 
+  /// What the scheme gave until Flutter 3.41 made the text on the light
+  /// containers paler. The design was drawn with these.
+  static ColorScheme _darkOnContainers(ColorScheme scheme) => scheme.copyWith(
+        onPrimaryContainer: const Color(0xFF301400),
+        onSecondaryContainer: const Color(0xFF2B1708),
+        onTertiaryContainer: const Color(0xFF1B1D00),
+        onErrorContainer: const Color(0xFF410002),
+      );
+
   static ThemeData _build(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
+    final generated = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
       dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
     );
+    final scheme =
+        brightness == Brightness.light ? _darkOnContainers(generated) : generated;
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -42,6 +53,9 @@ class AppTheme {
         insetPadding: const EdgeInsets.all(16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
+      // Behind sheets and dialogs: material_ui made it paler (32 %).
+      bottomSheetTheme: const BottomSheetThemeData(modalBarrierColor: Colors.black54),
+      dialogTheme: const DialogThemeData(barrierColor: Colors.black54),
       chipTheme: base.chipTheme.copyWith(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),

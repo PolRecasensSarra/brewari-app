@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -163,7 +163,7 @@ void main() {
       expect(find.bySemanticsLabel('Kiamabara\nNomad\n$_unopened'), findsOneWidget);
       expect(
         tester.getSemantics(find.bySemanticsLabel('Kiamabara\nNomad\n$_unopened')),
-        containsSemantics(isButton: true, hasTapAction: true),
+        isSemantics(isButton: true, hasTapAction: true),
       );
       semantics.dispose();
     });

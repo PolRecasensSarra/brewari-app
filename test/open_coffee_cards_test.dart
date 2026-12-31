@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brewari/core/providers.dart';
@@ -172,7 +172,8 @@ void main() {
 
       await tester.drag(card.first, const Offset(-400, 0));
       await _settle(tester);
-      expect(tester.getRect(card.last).right, 400 - 16);
+      // The scroll may stop a hundredth short.
+      expect(tester.getRect(card.last).right, closeTo(400 - 16, .05));
     });
 
     testWidgets('two open bags of a coffee are one card that says ×2', (tester) async {

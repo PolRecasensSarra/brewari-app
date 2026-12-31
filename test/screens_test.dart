@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:brewari/features/detail/coffee_detail_screen.dart';
 import 'package:brewari/features/detail/recipes_section.dart';
 import 'package:brewari/features/detail/tasting_screen.dart';

@@ -43,7 +43,7 @@ test/                       Repository, filter, backup and parser tests
 
 ## Getting started
 
-Requirements: Flutter 3.38+ (Dart 3.10+), Android SDK, a device or emulator with Android 6.0+ (API 23).
+Requirements: Flutter 3.50+ (Dart 3.14+), Android SDK, a device or emulator with Android 7.0+ (API 24).
 
 ```bash
 flutter pub get

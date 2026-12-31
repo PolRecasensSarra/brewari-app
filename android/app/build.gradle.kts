@@ -20,7 +20,8 @@ val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
     namespace = "com.polrecasens.brewari"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs 37; Flutter still defaults to 36.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -38,6 +39,11 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    buildFeatures {
+        // The app name of each flavor; off by default since AGP 9.
+        resValues = true
     }
 
     // Each flavor talks to its own Firebase project and API (lib/core/env.dart).

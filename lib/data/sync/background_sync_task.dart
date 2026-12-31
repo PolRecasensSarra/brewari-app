@@ -48,7 +48,7 @@ Future<bool> _run(Map<String, dynamic>? inputData) async {
     );
     final api = LibrarySyncApi(
         ApiClient(Uri.parse(env.apiBase), http.Client(), FirebaseTokenSource()));
-    return runBackgroundSync(
+    return await runBackgroundSync(
       inputData,
       // Auth takes a moment to read the session from disk, and may say
       // "nobody" before it has.
