@@ -3,7 +3,7 @@ import 'package:brewari/data/coffee_repository.dart';
 import 'package:brewari/domain/equipment.dart';
 import 'package:brewari/domain/models.dart';
 import 'package:brewari/features/recipes/brew_timer.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

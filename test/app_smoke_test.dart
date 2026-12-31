@@ -2,7 +2,7 @@ import 'package:brewari/core/providers.dart';
 import 'package:brewari/data/coffee_repository.dart';
 import 'package:brewari/data/db/app_database.dart';
 import 'package:brewari/main.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

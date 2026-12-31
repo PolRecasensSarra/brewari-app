@@ -8,6 +8,8 @@
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 final _marks = RegExp(r'\p{M}+', unicode: true);
+// The lint does not know Extended_Pictographic; Dart does (see the tests).
+// ignore: valid_regexps
 final _keep = RegExp(r'[\p{L}\p{N}\p{Extended_Pictographic}]+', unicode: true);
 
 /// Letters that do not decompose into base + accent.

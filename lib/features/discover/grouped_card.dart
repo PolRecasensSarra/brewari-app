@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A row of [GroupedCard]: what leads it, its text and a chevron.
 class GroupedRow {

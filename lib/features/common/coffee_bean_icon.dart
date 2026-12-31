@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Filled coffee bean with its centre crease cut out, matching the app icon.
 /// Drawn on a 24×24 grid like Material icons; takes size and colour from

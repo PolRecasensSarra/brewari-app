@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The colour of each side, on every drawing of the page.
 (Color, Color) compareColors(BuildContext context) =>
