@@ -643,6 +643,12 @@ abstract class AppLocalizations {
   /// **'Problem with Brewari'**
   String get problemSubject;
 
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
   /// No description provided for @licenses.
   ///
   /// In en, this message translates to:
