@@ -796,6 +796,6 @@
   "brewTimer": "Cronòmetre",
   "brewStop": "Atura",
   "brewReady": "A punt",
-  "brewOver": "{n} s de més",
-  "brewUnder": "{n} s menys"
+  "brewOver": "{time} de més",
+  "brewUnder": "{time} menys"
 }

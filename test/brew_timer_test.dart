@@ -79,6 +79,19 @@ void main() {
     }
 
     final stop = find.byIcon(Icons.stop_rounded);
+    final close = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Close');
+
+    /// It stays until the cross is tapped.
+    Future<void> closes(WidgetTester tester, String at) async {
+      expect(stop, findsNothing);
+      await tester.pump(const Duration(minutes: 5));
+      expect(clock(tester), at);
+      await tester.tap(close);
+      await tester.pump();
+      expect(clock(tester), isNull);
+      expect(find.text('Timer'), findsOneWidget);
+    }
+
     const v60 = {'dose': 15, 'water': 250, 'bloom': 45, 'total_time': 180};
     const shot = {'dose': 18, 'yield': 36, 'time': 28};
 
@@ -87,7 +100,7 @@ void main() {
       expect(find.byType(BrewTimerBar), findsNothing);
     });
 
-    testWidgets('of a filter signals each time, ends by itself and closes', (tester) async {
+    testWidgets('of a filter signals each time and ends by itself', (tester) async {
       await open(tester, EquipmentType.pourOver, v60);
       await start(tester);
       expect(clock(tester), '0:00');
@@ -102,22 +115,19 @@ void main() {
       await tester.pump(const Duration(seconds: 134));
       expect((clock(tester), signals), ('3:00', 2));
       expect(find.text('Ready'), findsOneWidget);
-      expect(stop, findsNothing);
-      await tester.pump(const Duration(milliseconds: 2800));
-      expect(clock(tester), '3:00');
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(clock(tester), isNull);
-      expect(find.text('Timer'), findsOneWidget);
+      await closes(tester, '3:00');
     });
 
-    testWidgets('of a filter closes when it is stopped, and starts again at zero',
+    testWidgets('of a filter says what was left when it is stopped, and starts again at zero',
         (tester) async {
       await open(tester, EquipmentType.pourOver, v60);
       await start(tester);
-      await tester.pump(const Duration(seconds: 20));
+      await tester.pump(const Duration(milliseconds: 32200));
+      expect(close, findsNothing);
       await tester.tap(stop);
       await tester.pump();
-      expect(clock(tester), isNull);
+      expect(find.text('2:28 under'), findsOneWidget);
+      await closes(tester, '0:32');
       await start(tester);
       expect(clock(tester), '0:00');
     });
@@ -132,12 +142,9 @@ void main() {
       expect((clock(tester), signals), ('0:31', 1));
       expect(find.text('3 s over'), findsOneWidget);
       await tester.tap(stop);
-      await tester.pump(const Duration(milliseconds: 4800));
-      expect(clock(tester), '0:31');
+      await tester.pump();
       expect(find.text('3 s over'), findsOneWidget);
-      expect(stop, findsNothing);
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(clock(tester), isNull);
+      await closes(tester, '0:31');
     });
 
     for (final (ms, text) in [(25200, '3 s under'), (28200, 'Ready')]) {
@@ -148,17 +155,18 @@ void main() {
         await tester.tap(stop);
         await tester.pump();
         expect(find.text(text), findsOneWidget);
-        await tester.pump(const Duration(seconds: 6));
+        await closes(tester, brewTime(ms ~/ 1000));
       });
     }
 
-    testWidgets('of a forgotten espresso closes at twice its time', (tester) async {
+    testWidgets('of a forgotten espresso stops at twice its time', (tester) async {
       await open(tester, EquipmentType.espressoMachine, shot);
       await start(tester);
       await tester.pump(const Duration(milliseconds: 55800));
       expect(clock(tester), '0:55');
       await tester.pump(const Duration(milliseconds: 400));
-      expect(clock(tester), isNull);
+      expect(find.text('28 s over'), findsOneWidget);
+      await closes(tester, '0:56');
     });
 
     testWidgets('counts the time the phone slept, without a late signal', (tester) async {
@@ -172,7 +180,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect((clock(tester), signals), ('3:00', 0));
       expect(find.text('Ready'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
     });
 
     testWidgets('stops and goes back to zero on leaving the recipe', (tester) async {
@@ -220,7 +227,7 @@ void main() {
       await tester.pump(const Duration(seconds: 31));
       expect(tester.takeException(), isNull);
       await tester.tap(stop);
-      await tester.pump(const Duration(seconds: 6));
+      await tester.pump();
       expect(tester.takeException(), isNull);
     });
   });

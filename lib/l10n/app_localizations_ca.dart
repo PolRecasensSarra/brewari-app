@@ -2835,12 +2835,12 @@ class AppLocalizationsCa extends AppLocalizations {
   String get brewReady => 'A punt';
 
   @override
-  String brewOver(int n) {
-    return '$n s de més';
+  String brewOver(String time) {
+    return '$time de més';
   }
 
   @override
-  String brewUnder(int n) {
-    return '$n s menys';
+  String brewUnder(String time) {
+    return '$time menys';
   }
 }

@@ -796,6 +796,6 @@
   "brewTimer": "Cronómetro",
   "brewStop": "Parar",
   "brewReady": "Listo",
-  "brewOver": "{n} s de más",
-  "brewUnder": "{n} s menos"
+  "brewOver": "{time} de más",
+  "brewUnder": "{time} menos"
 }

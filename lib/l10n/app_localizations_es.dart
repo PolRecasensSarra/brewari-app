@@ -2836,12 +2836,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get brewReady => 'Listo';
 
   @override
-  String brewOver(int n) {
-    return '$n s de más';
+  String brewOver(String time) {
+    return '$time de más';
   }
 
   @override
-  String brewUnder(int n) {
-    return '$n s menos';
+  String brewUnder(String time) {
+    return '$time menos';
   }
 }

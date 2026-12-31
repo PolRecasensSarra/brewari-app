@@ -57,7 +57,7 @@ const _empty = Color(0xFF6F4E3A);
 const _margin = 20.0;
 
 /// The timer of a recipe: a small card at the bottom of its page that grows
-/// while it counts and goes back by itself. Leaving the page resets it.
+/// until it is closed. Leaving the page resets it.
 class BrewTimerBar extends ConsumerStatefulWidget {
   const BrewTimerBar({super.key, required this.marks, required this.isShot, required this.values});
 
@@ -113,21 +113,16 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
         unawaited(_signal());
       }
     }
-    if (widget.isShot && now.inSeconds >= _total * 2) return _reset(); // Forgotten.
-    setState(() => _now = now);
-    if (!widget.isShot && now.inSeconds >= _total) {
-      _now = Duration(seconds: _total);
-      _end(const Duration(seconds: 3));
-    }
+    // An espresso only gets to twice its time when it was forgotten.
+    final last = Duration(seconds: widget.isShot ? _total * 2 : _total);
+    setState(() => _now = now < last ? now : last);
+    if (now >= last) _end();
   }
 
-  void _stop() => widget.isShot ? _end(const Duration(seconds: 5)) : _reset();
-
-  /// Shows how it went for a while.
-  void _end(Duration shown) {
+  /// Says how it went until it is closed: whoever brews may be busy.
+  void _end() {
     _timer?.cancel();
     setState(() => _ended = true);
-    _timer = Timer(shown, _reset);
   }
 
   void _reset() {
@@ -191,11 +186,24 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
     );
   }
 
-  Widget _circle(IconData icon, double size) => Container(
+  /// Without an [icon], a cross as heavy as the square that stops.
+  Widget _circle(IconData? icon, double size) => Container(
         width: size,
         height: size,
         decoration: const BoxDecoration(shape: BoxShape.circle, color: _cream),
-        child: Icon(icon, size: size * .56, color: _deep),
+        child: icon == null
+            ? const CustomPaint(painter: _CrossPainter())
+            : Icon(icon, size: size * .56, color: _deep),
+      );
+
+  Widget _button(String label, IconData? icon, VoidCallback onTap) => Semantics(
+        button: true,
+        label: label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: _circle(icon, 56),
+        ),
       );
 
   Widget _rest(BuildContext context) => Semantics(
@@ -266,11 +274,11 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
     final over = seconds - _total;
     final phase = marks.firstWhere((m) => seconds < m.seconds, orElse: () => marks.last);
     final title = over > 0
-        ? l10n.brewOver(over)
+        ? l10n.brewOver(_span(over))
         : !_ended
             ? phase.label
             : over < 0
-                ? l10n.brewUnder(-over)
+                ? l10n.brewUnder(_span(-over))
                 : l10n.brewReady;
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 16, 16, 14),
@@ -306,16 +314,8 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
           SizedBox.square(
             dimension: 56,
             child: _ended
-                ? null
-                : Semantics(
-                    button: true,
-                    label: l10n.brewStop,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _stop,
-                      child: _circle(Icons.stop_rounded, 56),
-                    ),
-                  ),
+                ? _button(l10n.close, null, _reset)
+                : _button(l10n.brewStop, Icons.stop_rounded, _end),
           ),
         ]),
         const SizedBox(height: 14),
@@ -367,6 +367,9 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
       );
 }
 
+/// As the recipe writes its times.
+String _span(int seconds) => seconds < 60 ? '$seconds s' : brewTime(seconds);
+
 String brewTime(int seconds) =>
     '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 
@@ -414,4 +417,22 @@ class CupPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(CupPainter old) => old.progress != progress;
+}
+
+class _CrossPainter extends CustomPainter {
+  const _CrossPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = _deep
+      ..strokeWidth = 4.5
+      ..strokeCap = StrokeCap.round;
+    final c = size.center(Offset.zero);
+    canvas.drawLine(c - const Offset(6.5, 6.5), c + const Offset(6.5, 6.5), paint);
+    canvas.drawLine(c - const Offset(6.5, -6.5), c + const Offset(6.5, -6.5), paint);
+  }
+
+  @override
+  bool shouldRepaint(_CrossPainter old) => false;
 }

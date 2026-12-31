@@ -2829,12 +2829,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get brewReady => 'Ready';
 
   @override
-  String brewOver(int n) {
-    return '$n s over';
+  String brewOver(String time) {
+    return '$time over';
   }
 
   @override
-  String brewUnder(int n) {
-    return '$n s under';
+  String brewUnder(String time) {
+    return '$time under';
   }
 }

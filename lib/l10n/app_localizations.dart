@@ -4882,14 +4882,14 @@ abstract class AppLocalizations {
   /// No description provided for @brewOver.
   ///
   /// In en, this message translates to:
-  /// **'{n} s over'**
-  String brewOver(int n);
+  /// **'{time} over'**
+  String brewOver(String time);
 
   /// No description provided for @brewUnder.
   ///
   /// In en, this message translates to:
-  /// **'{n} s under'**
-  String brewUnder(int n);
+  /// **'{time} under'**
+  String brewUnder(String time);
 }
 
 class _AppLocalizationsDelegate

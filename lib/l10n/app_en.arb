@@ -1500,19 +1500,19 @@
   "brewTimer": "Timer",
   "brewStop": "Stop",
   "brewReady": "Ready",
-  "brewOver": "{n} s over",
+  "brewOver": "{time} over",
   "@brewOver": {
     "placeholders": {
-      "n": {
-        "type": "int"
+      "time": {
+        "type": "String"
       }
     }
   },
-  "brewUnder": "{n} s under",
+  "brewUnder": "{time} under",
   "@brewUnder": {
     "placeholders": {
-      "n": {
-        "type": "int"
+      "time": {
+        "type": "String"
       }
     }
   }
