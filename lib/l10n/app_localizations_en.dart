@@ -334,6 +334,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get problemSubject => 'Problem with Brewari';
 
   @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
   String get licenses => 'Licenses';
 
   @override
