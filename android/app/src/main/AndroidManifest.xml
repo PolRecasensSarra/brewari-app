@@ -10,6 +10,8 @@
     <!-- Freshness reminders: show notifications and reschedule them after a reboot. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- The timer of a recipe. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- The library is synced with the account: Android must not keep its own copies,
          which would bring old data back on a new phone. -->

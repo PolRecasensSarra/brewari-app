@@ -2824,4 +2824,23 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get tileFrenchPress => 'Premsa';
+
+  @override
+  String get brewTimer => 'Cronòmetre';
+
+  @override
+  String get brewStop => 'Atura';
+
+  @override
+  String get brewReady => 'A punt';
+
+  @override
+  String brewOver(int n) {
+    return '$n s de més';
+  }
+
+  @override
+  String brewUnder(int n) {
+    return '$n s menys';
+  }
 }

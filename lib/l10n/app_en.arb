@@ -1496,5 +1496,24 @@
     }
   },
   "washedAt": "Washing station",
-  "tileFrenchPress": "French press"
+  "tileFrenchPress": "French press",
+  "brewTimer": "Timer",
+  "brewStop": "Stop",
+  "brewReady": "Ready",
+  "brewOver": "{n} s over",
+  "@brewOver": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "brewUnder": "{n} s under",
+  "@brewUnder": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

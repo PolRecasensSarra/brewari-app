@@ -2825,4 +2825,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tileFrenchPress => 'Prensa';
+
+  @override
+  String get brewTimer => 'Cronómetro';
+
+  @override
+  String get brewStop => 'Parar';
+
+  @override
+  String get brewReady => 'Listo';
+
+  @override
+  String brewOver(int n) {
+    return '$n s de más';
+  }
+
+  @override
+  String brewUnder(int n) {
+    return '$n s menos';
+  }
 }

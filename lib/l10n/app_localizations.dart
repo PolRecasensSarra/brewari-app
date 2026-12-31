@@ -4860,6 +4860,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'French press'**
   String get tileFrenchPress;
+
+  /// No description provided for @brewTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer'**
+  String get brewTimer;
+
+  /// No description provided for @brewStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get brewStop;
+
+  /// No description provided for @brewReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get brewReady;
+
+  /// No description provided for @brewOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} s over'**
+  String brewOver(int n);
+
+  /// No description provided for @brewUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} s under'**
+  String brewUnder(int n);
 }
 
 class _AppLocalizationsDelegate
