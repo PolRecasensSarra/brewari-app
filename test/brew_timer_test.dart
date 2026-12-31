@@ -78,8 +78,10 @@ void main() {
       return tester.widget<Semantics>(at).properties.label;
     }
 
-    final stop = find.byIcon(Icons.stop_rounded);
-    final close = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Close');
+    Finder button(String label) =>
+        find.byWidgetPredicate((w) => w is Semantics && w.properties.label == label);
+    final stop = button('Stop');
+    final close = button('Close');
 
     /// It stays until the cross is tapped.
     Future<void> closes(WidgetTester tester, String at) async {
@@ -104,14 +106,12 @@ void main() {
       await open(tester, EquipmentType.pourOver, v60);
       await start(tester);
       expect(clock(tester), '0:00');
-      expect(find.descendant(of: find.byType(BrewTimerBar), matching: find.text('Bloom')),
-          findsOneWidget);
+      expect(find.text('Bloom until 0:45'), findsOneWidget);
       await tester.pump(const Duration(seconds: 44));
       expect((clock(tester), signals), ('0:44', 0));
       await tester.pump(const Duration(seconds: 2));
       expect((clock(tester), signals), ('0:46', 1));
-      expect(find.descendant(of: find.byType(BrewTimerBar), matching: find.text('Total time')),
-          findsOneWidget);
+      expect(find.text('Until 3:00'), findsOneWidget);
       await tester.pump(const Duration(seconds: 134));
       expect((clock(tester), signals), ('3:00', 2));
       expect(find.text('Ready'), findsOneWidget);
@@ -126,7 +126,7 @@ void main() {
       expect(close, findsNothing);
       await tester.tap(stop);
       await tester.pump();
-      expect(find.text('2:28 under'), findsOneWidget);
+      expect(find.text('Stopped · 2:28 under'), findsOneWidget);
       await closes(tester, '0:32');
       await start(tester);
       expect(clock(tester), '0:00');
@@ -142,12 +142,15 @@ void main() {
       expect((clock(tester), signals), ('0:31', 1));
       expect(find.text('3 s over'), findsOneWidget);
       await tester.tap(stop);
+      await tester.pump(const Duration(milliseconds: 300));
+      // A second tap in the same place, too soon.
+      await tester.tap(close);
       await tester.pump();
-      expect(find.text('3 s over'), findsOneWidget);
+      expect(find.text('Stopped · 3 s over'), findsOneWidget);
       await closes(tester, '0:31');
     });
 
-    for (final (ms, text) in [(25200, '3 s under'), (28200, 'Ready')]) {
+    for (final (ms, text) in [(25200, 'Stopped · 3 s under'), (28200, 'Ready')]) {
       testWidgets('of an espresso says «$text»', (tester) async {
         await open(tester, EquipmentType.espressoMachine, shot);
         await start(tester);
@@ -165,7 +168,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 55800));
       expect(clock(tester), '0:55');
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('28 s over'), findsOneWidget);
+      expect(find.text('Stopped · 28 s over'), findsOneWidget);
       await closes(tester, '0:56');
     });
 
@@ -214,7 +217,7 @@ void main() {
       await start(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      final panel = tester.getRect(find.byType(BrewTimerBar)).top + 20;
+      final panel = tester.getRect(find.byType(BrewTimerBar)).top;
       expect(tester.getRect(find.text('3:00').first).bottom, lessThan(panel));
       expect(tester.getRect(find.text('250 g')).top, greaterThan(56));
     });

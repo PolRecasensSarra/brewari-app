@@ -45,16 +45,18 @@ Future<void> _signal() async {
 
 // The colours of coffee, the same in the light and the dark theme.
 const _cream = Color(0xFFFFF1E6);
-const _soft = Color(0xFFE3CDBB);
 const _caramel = Color(0xFFE0A267);
 const _title = Color(0xFFF4C596);
 const _over = Color(0xFFFF9E80);
 const _light = Color(0xFF6B4833);
 const _deep = Color(0xFF4A3022);
-const _empty = Color(0xFF6F4E3A);
+const _empty = Color(0xFF5C3E2D);
 
 /// Around the card at the bottom of the page.
 const _margin = 20.0;
+
+/// Above the card, where the page fades out instead of being cut.
+const _fade = 36.0;
 
 /// The timer of a recipe: a small card at the bottom of its page that grows
 /// until it is closed. Leaving the page resets it.
@@ -82,6 +84,7 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
   DateTime? _start;
   Duration _now = Duration.zero;
   bool _ended = false;
+  DateTime? _endedAt;
 
   int get _total => widget.marks.last.seconds;
 
@@ -122,7 +125,17 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
   /// Says how it went until it is closed: whoever brews may be busy.
   void _end() {
     _timer?.cancel();
-    setState(() => _ended = true);
+    setState(() {
+      _ended = true;
+      _endedAt = ref.read(brewClockProvider)();
+    });
+  }
+
+  /// The cross takes the place of the square: a double tap must not lose the
+  /// result before it is seen.
+  void _close() {
+    final shown = ref.read(brewClockProvider)().difference(_endedAt!);
+    if (shown.isNegative || shown >= const Duration(seconds: 1)) _reset();
   }
 
   void _reset() {
@@ -142,7 +155,7 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
     final box = values.findRenderObject()! as RenderBox;
     final top = box.localToGlobal(Offset.zero).dy;
     final above = top - (list.context.findRenderObject()! as RenderBox).localToGlobal(Offset.zero).dy;
-    final below = top + box.size.height + 8 - card.localToGlobal(Offset.zero).dy;
+    final below = top + box.size.height + _fade + 4 - card.localToGlobal(Offset.zero).dy;
     final by = above < 0 ? above : math.min(above, math.max(0.0, below));
     if (by == 0) return;
     final at = list.position;
@@ -153,56 +166,84 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
   @override
   Widget build(BuildContext context) {
     final page = Theme.of(context).colorScheme.surface;
-    return DecoratedBox(
-      // The page fades out under the card instead of being cut.
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const [0, .22],
-          colors: [page.withValues(alpha: 0), page],
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(_margin, _margin, _margin, 4),
-          child: DecoratedBox(
-            key: _card,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [_light, _deep],
-              ),
-              boxShadow: const [
-                BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 6)),
-              ],
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      IgnorePointer(
+        child: Container(
+          height: _fade,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [page.withValues(alpha: 0), page],
             ),
-            child: _start == null ? _rest(context) : _panel(context),
           ),
         ),
       ),
-    );
+      ColoredBox(
+        color: page,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(_margin, 4, _margin, 4),
+            child: DecoratedBox(
+              key: _card,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [_light, _deep],
+                ),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 6)),
+                ],
+              ),
+              child: _start == null ? _rest(context) : _panel(context),
+            ),
+          ),
+        ),
+      ),
+    ]);
   }
 
-  /// Without an [icon], a cross as heavy as the square that stops.
-  Widget _circle(IconData? icon, double size) => Container(
+  /// The cup and the button weigh the same at both sides of what is in the
+  /// middle, which stays in the centre of the card.
+  Widget _row(double size, double progress, Widget middle, Widget button) => Row(children: [
+        Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: _cream.withValues(alpha: .08)),
+          child: Transform.translate(
+            // Its handle weighs less than its body.
+            offset: const Offset(2, 0),
+            child: CustomPaint(
+                size: Size(size * .72, size * .6), painter: CupPainter(progress)),
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: FittedBox(fit: BoxFit.scaleDown, child: middle),
+          ),
+        ),
+        button,
+      ]);
+
+  Widget _circle(_Sign sign, double size) => Container(
         width: size,
         height: size,
         decoration: const BoxDecoration(shape: BoxShape.circle, color: _cream),
-        child: icon == null
-            ? const CustomPaint(painter: _CrossPainter())
-            : Icon(icon, size: size * .56, color: _deep),
+        child: CustomPaint(painter: _SignPainter(sign)),
       );
 
-  Widget _button(String label, IconData? icon, VoidCallback onTap) => Semantics(
+  Widget _button(String label, _Sign sign, VoidCallback onTap) => Semantics(
         button: true,
         label: label,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: _circle(icon, 56),
+          child: _circle(sign, 60),
         ),
       );
 
@@ -212,33 +253,27 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
           behavior: HitTestBehavior.opaque,
           onTap: _begin,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
-            child: Row(children: [
-              const SizedBox(
-                  width: 34, height: 28, child: CustomPaint(painter: CupPainter(null))),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(l10n.brewTimer,
-                      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(color: _cream, fontWeight: FontWeight.w600)),
-                ),
-              ),
-              const SizedBox(width: 14),
-              _circle(Icons.play_arrow_rounded, 48),
-            ]),
+            padding: const EdgeInsets.all(10),
+            child: _row(
+              48,
+              0,
+              Text(l10n.brewTimer,
+                  textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                  style: _text(18, FontWeight.w500, _cream)),
+              _circle(_Sign.play, 48),
+            ),
           ),
         ),
       );
 
+  TextStyle _text(double size, FontWeight weight, Color color) => Theme.of(context)
+      .textTheme
+      .titleMedium!
+      .copyWith(fontSize: size, height: 26 / size, letterSpacing: 0, fontWeight: weight, color: color);
+
   /// Every figure as wide as the next, so that the clock does not shake.
   Widget _clock(int seconds) {
-    const size = 58.0;
+    const size = 56.0;
     final text = brewTime(seconds);
     return Semantics(
       label: text,
@@ -255,7 +290,7 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
                 style: const TextStyle(
                   fontFamily: 'Mona Sans',
                   fontSize: size,
-                  height: 1.05,
+                  height: 1,
                   fontWeight: FontWeight.w600,
                   fontVariations: [FontVariation('wght', 600)],
                   color: _cream,
@@ -265,73 +300,62 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
     );
   }
 
+  String _say(int over) {
+    if (!_ended) {
+      if (over > 0) return l10n.brewOver(_span(over));
+      final marks = widget.marks;
+      final next = marks.firstWhere((m) => _now.inSeconds < m.seconds, orElse: () => marks.last);
+      final time = brewTime(next.seconds);
+      // The last one is the end of the recipe: its name adds nothing.
+      return next == marks.last ? l10n.brewEnds(time) : l10n.brewUntil(next.label, time);
+    }
+    if (over == 0) return l10n.brewReady;
+    return l10n.brewStopped(
+        over > 0 ? l10n.brewOver(_span(over)) : l10n.brewUnder(_span(-over)));
+  }
+
   Widget _panel(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
     final marks = widget.marks;
-    final seconds = _now.inSeconds;
     final exact = _now.inMilliseconds / 1000;
-    final over = seconds - _total;
-    final phase = marks.firstWhere((m) => seconds < m.seconds, orElse: () => marks.last);
-    final title = over > 0
-        ? l10n.brewOver(_span(over))
-        : !_ended
-            ? phase.label
-            : over < 0
-                ? l10n.brewUnder(_span(-over))
-                : l10n.brewReady;
+    final over = _now.inSeconds - _total;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 16, 16, 14),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Row(children: [
-          SizedBox(
-              width: 72, height: 60, child: CustomPaint(painter: CupPainter(exact / _total))),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              // Smaller rather than cut, unless someone wrote a very long name.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 220),
-                  child: Text(title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textScaler: scaler,
-                      style: t.titleSmall?.copyWith(
-                          color: over > 0 ? _over : _title, fontWeight: FontWeight.w600)),
-                ),
-              ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: _clock(seconds),
-              ),
-            ]),
+        // Smaller rather than cut, unless someone wrote a very long name.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Text(_say(over),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                style: _text(_ended ? 21 : 18, _ended ? FontWeight.w700 : FontWeight.w500,
+                    over > 0 ? _over : _title)),
           ),
-          const SizedBox(width: 8),
-          SizedBox.square(
-            dimension: 56,
-            child: _ended
-                ? _button(l10n.close, null, _reset)
-                : _button(l10n.brewStop, Icons.stop_rounded, _end),
-          ),
-        ]),
-        const SizedBox(height: 14),
+        ),
+        const SizedBox(height: 8),
+        _row(
+          60,
+          exact / _total,
+          _clock(_now.inSeconds),
+          _ended
+              ? _button(l10n.close, _Sign.cross, _close)
+              : _button(l10n.brewStop, _Sign.square, _end),
+        ),
+        const SizedBox(height: 16),
         ExcludeSemantics(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
+          child: Row(spacing: 4, children: [
             for (final (i, m) in marks.indexed)
-              _segment(m, i == 0 ? 0 : marks[i - 1].seconds, exact, scaler, t.bodySmall,
-                  current: m == phase),
+              _segment(i == 0 ? 0 : marks[i - 1].seconds, m.seconds, exact),
             // The seconds past the time of the recipe.
             if (over > 0)
               Expanded(
                 flex: over,
                 child: Container(
-                  height: 6,
+                  height: 8,
                   decoration:
-                      BoxDecoration(color: _over, borderRadius: BorderRadius.circular(3)),
+                      BoxDecoration(color: _over, borderRadius: BorderRadius.circular(4)),
                 ),
               ),
           ]),
@@ -341,29 +365,15 @@ class _BrewTimerBarState extends ConsumerState<BrewTimerBar> {
   }
 
   /// From one time of the recipe to the next, as long as it lasts.
-  Widget _segment(BrewMark m, int from, double now, TextScaler scaler, TextStyle? style,
-          {required bool current}) =>
-      Expanded(
-        flex: m.seconds - from,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          LinearProgressIndicator(
-            minHeight: 6,
-            borderRadius: BorderRadius.circular(3),
-            backgroundColor: _cream.withValues(alpha: .2),
-            color: _caramel,
-            value: ((now - from) / (m.seconds - from)).clamp(0.0, 1.0),
-          ),
-          const SizedBox(height: 6),
-          // Smaller rather than on two lines when the segment is short.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(brewTime(m.seconds),
-                textScaler: scaler,
-                style: style?.copyWith(
-                    color: current ? _cream : _soft,
-                    fontWeight: current ? FontWeight.w700 : FontWeight.w500)),
-          ),
-        ]),
+  Widget _segment(int from, int to, double now) => Expanded(
+        flex: to - from,
+        child: LinearProgressIndicator(
+          minHeight: 8,
+          borderRadius: BorderRadius.circular(4),
+          backgroundColor: _cream.withValues(alpha: .36),
+          color: _caramel,
+          value: ((now - from) / (to - from)).clamp(0.0, 1.0),
+        ),
       );
 }
 
@@ -373,15 +383,15 @@ String _span(int seconds) => seconds < 60 ? '$seconds s' : brewTime(seconds);
 String brewTime(int seconds) =>
     '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 
-/// A cup that fills with coffee, drawn in a 72 × 60 box. Null is the cup at rest.
+/// A cup that fills with coffee, drawn in a 72 × 60 box.
 class CupPainter extends CustomPainter {
   const CupPainter(this.progress);
-  final double? progress;
+  final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 72, size.height / 60);
-    final f = progress?.clamp(0.0, 1.0);
+    final f = progress.clamp(0.0, 1.0);
     final cup = Path()
       ..moveTo(6, 4)
       ..lineTo(50, 4)
@@ -403,11 +413,10 @@ class CupPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 6);
     canvas.drawPath(cup, Paint()..color = _cream);
-    if (f == null) return;
     // The inside, with a wall as thick as the handle.
     canvas.save();
     canvas.translate(28, 30);
-    canvas.scale(.82, .80);
+    canvas.scale(.80, .78);
     canvas.translate(-28, -30);
     canvas.clipPath(cup);
     canvas.drawRect(const Rect.fromLTRB(0, 0, 60, 60), Paint()..color = _empty);
@@ -419,20 +428,43 @@ class CupPainter extends CustomPainter {
   bool shouldRepaint(CupPainter old) => old.progress != progress;
 }
 
-class _CrossPainter extends CustomPainter {
-  const _CrossPainter();
+enum _Sign { play, square, cross }
+
+/// The sign of a button, drawn in a 56 × 56 box so that all weigh the same.
+class _SignPainter extends CustomPainter {
+  const _SignPainter(this.sign);
+  final _Sign sign;
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 56, size.height / 56);
     final paint = Paint()
       ..color = _deep
       ..strokeWidth = 4.5
       ..strokeCap = StrokeCap.round;
-    final c = size.center(Offset.zero);
-    canvas.drawLine(c - const Offset(6.5, 6.5), c + const Offset(6.5, 6.5), paint);
-    canvas.drawLine(c - const Offset(6.5, -6.5), c + const Offset(6.5, -6.5), paint);
+    switch (sign) {
+      case _Sign.play:
+        const corner = Radius.circular(1.6);
+        canvas.drawPath(
+            Path()
+              ..moveTo(23, 18.5)
+              ..lineTo(23, 37.5)
+              ..arcToPoint(const Offset(25.4, 38.9), radius: corner, clockwise: false)
+              ..lineTo(40.6, 29.4)
+              ..arcToPoint(const Offset(40.6, 26.6), radius: corner, clockwise: false)
+              ..lineTo(25.4, 17.1)
+              ..arcToPoint(const Offset(23, 18.5), radius: corner, clockwise: false)
+              ..close(),
+            paint);
+      case _Sign.square:
+        canvas.drawRRect(
+            RRect.fromLTRBR(19, 19, 37, 37, const Radius.circular(4.5)), paint);
+      case _Sign.cross:
+        canvas.drawLine(const Offset(21.5, 21.5), const Offset(34.5, 34.5), paint);
+        canvas.drawLine(const Offset(34.5, 21.5), const Offset(21.5, 34.5), paint);
+    }
   }
 
   @override
-  bool shouldRepaint(_CrossPainter old) => false;
+  bool shouldRepaint(_SignPainter old) => old.sign != sign;
 }

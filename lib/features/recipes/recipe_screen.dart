@@ -143,7 +143,7 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
       body: Builder(
         builder: (context) => ListView(
           padding: EdgeInsets.fromLTRB(
-              20, 8, 20, marks.isEmpty ? 40 : 16 + MediaQuery.paddingOf(context).bottom),
+              20, 8, 20, marks.isEmpty ? 40 : MediaQuery.paddingOf(context).bottom),
           children: [
             _CoffeeContext(detail: detail),
 

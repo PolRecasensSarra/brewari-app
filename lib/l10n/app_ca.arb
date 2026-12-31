@@ -795,6 +795,9 @@
   "tileFrenchPress": "Premsa",
   "brewTimer": "Cronòmetre",
   "brewStop": "Atura",
+  "brewUntil": "{name} fins a {time}",
+  "brewEnds": "Fins a {time}",
+  "brewStopped": "Parat · {result}",
   "brewReady": "A punt",
   "brewOver": "{time} de més",
   "brewUnder": "{time} menys"

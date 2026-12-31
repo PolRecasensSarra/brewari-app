@@ -2832,6 +2832,21 @@ class AppLocalizationsCa extends AppLocalizations {
   String get brewStop => 'Atura';
 
   @override
+  String brewUntil(String name, String time) {
+    return '$name fins a $time';
+  }
+
+  @override
+  String brewEnds(String time) {
+    return 'Fins a $time';
+  }
+
+  @override
+  String brewStopped(String result) {
+    return 'Parat · $result';
+  }
+
+  @override
   String get brewReady => 'A punt';
 
   @override

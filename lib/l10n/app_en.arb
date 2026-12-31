@@ -1499,6 +1499,33 @@
   "tileFrenchPress": "French press",
   "brewTimer": "Timer",
   "brewStop": "Stop",
+  "brewUntil": "{name} until {time}",
+  "@brewUntil": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewEnds": "Until {time}",
+  "@brewEnds": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "brewStopped": "Stopped · {result}",
+  "@brewStopped": {
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
   "brewReady": "Ready",
   "brewOver": "{time} over",
   "@brewOver": {

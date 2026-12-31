@@ -4873,6 +4873,24 @@ abstract class AppLocalizations {
   /// **'Stop'**
   String get brewStop;
 
+  /// No description provided for @brewUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} until {time}'**
+  String brewUntil(String name, String time);
+
+  /// No description provided for @brewEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {time}'**
+  String brewEnds(String time);
+
+  /// No description provided for @brewStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped · {result}'**
+  String brewStopped(String result);
+
   /// No description provided for @brewReady.
   ///
   /// In en, this message translates to:

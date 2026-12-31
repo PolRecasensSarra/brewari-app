@@ -2833,6 +2833,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get brewStop => 'Parar';
 
   @override
+  String brewUntil(String name, String time) {
+    return '$name hasta $time';
+  }
+
+  @override
+  String brewEnds(String time) {
+    return 'Hasta $time';
+  }
+
+  @override
+  String brewStopped(String result) {
+    return 'Parado · $result';
+  }
+
+  @override
   String get brewReady => 'Listo';
 
   @override

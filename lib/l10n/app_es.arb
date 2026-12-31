@@ -795,6 +795,9 @@
   "tileFrenchPress": "Prensa",
   "brewTimer": "Cronómetro",
   "brewStop": "Parar",
+  "brewUntil": "{name} hasta {time}",
+  "brewEnds": "Hasta {time}",
+  "brewStopped": "Parado · {result}",
   "brewReady": "Listo",
   "brewOver": "{time} de más",
   "brewUnder": "{time} menos"
