@@ -6,7 +6,7 @@ Ideas agreed for later. Nothing here is built yet.
 
 Brewari will have a paid Pro plan. The core library stays free.
 
-For now the only Pro feature is reading the bag label with the camera (OCR), see [section 1](#1-read-the-bag-label-with-the-camera-ocr--pro). More Pro features will be added later. Nothing else is decided yet.
+For now the only Pro feature is filling in a new coffee from its label, see [section 1](#1-fill-in-a-new-coffee-from-its-label--pro). Finding a coffee of the catalog with a photo of its label is already in the app. More Pro features will be added later. Nothing else is decided yet.
 
 Open questions to decide later:
 
@@ -15,20 +15,22 @@ Open questions to decide later:
 - Whether there is a free trial.
 - What happens to Pro data if the plan ends. Proposed: the data stays readable; only the Pro feature stops.
 
-## 1. Read the bag label with the camera (OCR) — Pro
+## 1. Fill in a new coffee from its label — Pro
 
 This is a Pro feature (part of the Pro plan).
+
+**Already built:** the scanner takes a photo of the label, reads its text on the phone and looks for the coffee in the catalog. What is missing is using that text when the coffee is not there.
 
 **Goal:** point the camera at the back of a bag and get the coffee sheet filled in (origin, region, altitude, process, variety, roast date, tasting notes…), so adding a specialty coffee takes seconds instead of typing every field.
 
 ### How it would work for the user
-1. *Add coffee → Read label* (also offered after a barcode scan when the barcode is not in the catalog).
-2. Take one or more photos (front and back of the bag). The text is recognised **on the phone**: no internet, nothing leaves the device.
+1. Offered in the scanner when neither the barcode nor the label is in the catalog.
+2. Take one or more photos (front and back of the bag). The text is recognised **on the phone**, without a connection, and the photo never leaves it.
 3. A **review screen** lists every detected field with the text it came from and a confidence mark. The user ticks or edits each one before anything is saved. Nothing is written silently.
 4. Accepted fields prefill the normal *New coffee* form (same flow as adding a coffee today).
 
 ### Technical approach
-- **Text recognition:** Google ML Kit Text Recognition v2 (`google_mlkit_text_recognition`), on-device, Latin script. Free, works offline, good on printed labels. Android first; iOS works with the same package.
+- **Text recognition:** the reader the app already has, Google ML Kit (`google_mlkit_text_recognition`), on the phone and without a connection.
 - **Field extraction** (pure Dart, unit-testable, no AI service needed):
 
   | Field | How to detect it |
@@ -49,18 +51,17 @@ This is a Pro feature (part of the Pro plan).
 - **Learning from the user (later):** remember roaster-specific layouts ("Nomad bags put the altitude after the region") to improve future scans of the same roaster.
 
 ### Steps
-1. Spike: run ML Kit on 10–15 real bags (supermarket and specialty) and measure what text comes out.
-2. Write the extractor with a test set of real label texts (anonymised) — aim for >80 % correct on country, process, altitude and roast date.
-3. Review screen + integration in *Add coffee*.
-4. Combine with barcode: if the barcode finds the product, OCR only fills the missing fields.
+1. Write the extractor with a test set of real label texts (anonymised) — aim for >80 % correct on country, process, altitude and roast date.
+2. Review screen, opened from the scanner.
 
 **Effort:** medium (about 1–2 weeks of work). **Risks:** curved or glossy bags, small fonts, handwritten roast dates (show them as low confidence).
 
-## 2. Backup safety
+## 2. Backups
 
-- **Reminder** when the last export is older than N days (cheap, no account needed).
+The library is already saved in your account, with your own photos, and can be exported by hand.
+
+- **Reminder** when the last export is older than N days.
 - **Automatic export to Google Drive** (a folder the user picks), on a schedule.
-- **Cloud sync between devices**: done. The library is saved in your account, with your own photos.
 
 ## 3. Brewing diary
 
@@ -72,7 +73,6 @@ Today there are generic templates (super-automatic, espresso machine, pour-over�
 
 ## 5. Smaller ideas
 
-- Home-screen widget with the current coffee and its favourite recipe.
 - Share a coffee sheet or a recipe as an image.
 
 ## Discarded
