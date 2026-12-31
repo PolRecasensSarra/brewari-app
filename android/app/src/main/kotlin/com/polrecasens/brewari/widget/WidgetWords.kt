@@ -25,6 +25,8 @@ enum class WidgetWords(
     val roasted: (date: String) -> String,
     val until: (date: String) -> String,
     val today: String,
+    /** A bag in the freezer. */
+    val frozen: String,
 ) {
   ENGLISH(
       stages =
@@ -49,6 +51,7 @@ enum class WidgetWords(
       roasted = { "Roasted $it" },
       until = { "Until $it" },
       today = "Today",
+      frozen = "Frozen",
   ),
   CATALAN(
       stages =
@@ -73,6 +76,7 @@ enum class WidgetWords(
       roasted = { "Torrat $it" },
       until = { "Fins ${toDay(it)}" },
       today = "Avui",
+      frozen = "Congelada",
   ),
   SPANISH(
       stages =
@@ -97,6 +101,7 @@ enum class WidgetWords(
       roasted = { "Tostado $it" },
       until = { "Hasta el $it" },
       today = "Hoy",
+      frozen = "Congelada",
   );
 
   fun stage(stage: Stage): String = stages.getValue(stage)

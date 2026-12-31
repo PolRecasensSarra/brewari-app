@@ -1843,6 +1843,60 @@ abstract class AppLocalizations {
   /// **'Open this bag'**
   String get openThisBag;
 
+  /// No description provided for @bagFrozen.
+  ///
+  /// In en, this message translates to:
+  /// **'Frozen'**
+  String get bagFrozen;
+
+  /// No description provided for @bagFrozenOnAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'frozen {date}'**
+  String bagFrozenOnAfter(Object date);
+
+  /// No description provided for @frozenSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {date}'**
+  String frozenSince(Object date);
+
+  /// No description provided for @freezeBag.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeze'**
+  String get freezeBag;
+
+  /// No description provided for @thawBag.
+  ///
+  /// In en, this message translates to:
+  /// **'Thaw'**
+  String get thawBag;
+
+  /// No description provided for @bagNowFrozen.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag frozen'**
+  String get bagNowFrozen;
+
+  /// No description provided for @bagNowThawed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag thawed'**
+  String get bagNowThawed;
+
+  /// No description provided for @inTheFreezer.
+  ///
+  /// In en, this message translates to:
+  /// **'In the freezer'**
+  String get inTheFreezer;
+
+  /// No description provided for @inFreezerSince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {date}'**
+  String inFreezerSince(Object date);
+
   /// No description provided for @thisBag.
   ///
   /// In en, this message translates to:

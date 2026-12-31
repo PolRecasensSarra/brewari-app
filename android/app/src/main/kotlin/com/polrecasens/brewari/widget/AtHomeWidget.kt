@@ -48,12 +48,13 @@ class AtHomeWidget : BaseWidget() {
       val freshness = bag.freshness(context)
       val status =
           when {
+            bag.frozen != null -> WidgetWords.of(context).frozen
             freshness == null -> context.getString(bag.state())
             bag.open -> freshness.label
             freshness.stage == Stage.RESTING -> freshness.ready
             else -> context.getString(R.string.widget_unopened)
           }
-      slot.dot(R.id.status_dot, freshness?.stage?.color ?: NO_DATE_COLOR)
+      slot.dot(R.id.status_dot, bag.dot(freshness))
       slot.text(context, R.id.status, status, fitted(context, status, 12f, w - 15))
       slot.setContentDescription(R.id.page, "${bag.name}, $status")
       slot.setOnClickPendingIntent(R.id.page, open(context, "/coffee/${bag.coffeeId}"))
@@ -86,8 +87,9 @@ class AtHomeWidget : BaseWidget() {
       if (group.isEmpty()) continue
       items.addItem(-1L - g, title(context, if (open) R.string.widget_open_bags else R.string.widget_unopened))
       for (bag in group) {
-        // A coffee can be in both groups.
-        items.addItem(bag.coffeeId * 2 + g, row(context, bag, images))
+        // A coffee can be in both groups, and in each in the freezer and out.
+        val id = bag.coffeeId * 4 + g * 2 + (if (bag.frozen != null) 1 else 0)
+        items.addItem(id, row(context, bag, images))
       }
     }
     RemoteViewsCompat.setRemoteAdapter(context, content, appWidgetId, R.id.list, items.build())
@@ -116,14 +118,17 @@ class AtHomeWidget : BaseWidget() {
     row.show(R.id.roaster, bag.roaster != null)
     row.text(context, R.id.roaster, bag.roaster ?: "", 13f)
     val freshness = bag.freshness(context)
-    row.show(R.id.status_row, freshness != null)
-    if (freshness != null) {
-      row.dot(R.id.status_dot, freshness.stage.color)
-      row.text(context, R.id.status, freshness.summary, 13f)
+    // In the freezer it says so, also without a roast date.
+    val status =
+        if (bag.frozen != null) WidgetWords.of(context).frozen else freshness?.summary
+    row.show(R.id.status_row, status != null)
+    if (status != null) {
+      row.dot(R.id.status_dot, bag.dot(freshness))
+      row.text(context, R.id.status, status, 13f)
     }
     row.setContentDescription(
         R.id.page,
-        "${bag.name}, ${freshness?.summary ?: context.getString(bag.state())}",
+        "${bag.name}, ${status ?: context.getString(bag.state())}",
     )
     row.setOnClickFillInIntent(R.id.page, Intent().setData(uri("/coffee/${bag.coffeeId}")))
     return row
@@ -138,7 +143,10 @@ class AtHomeWidget : BaseWidget() {
   }
 
   private fun WidgetBag.freshness(context: Context) =
-      dates?.let { WidgetFreshness(it, today(), WidgetWords.of(context)) }
+      dates?.let { WidgetFreshness(it, today(), WidgetWords.of(context), frozen) }
+
+  private fun WidgetBag.dot(freshness: WidgetFreshness?) =
+      if (frozen != null) FROZEN_COLOR else freshness?.color ?: NO_DATE_COLOR
 
   private fun WidgetBag.state() = if (open) R.string.widget_open else R.string.widget_unopened
 }

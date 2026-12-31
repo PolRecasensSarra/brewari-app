@@ -108,6 +108,29 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
       p.finishedDate != null ||
       (p.notes?.isNotEmpty ?? false);
 
+  /// The freezer as it was when its switch was turned off, to turn it back on.
+  ({DateTime since, List<FreezerStay> stays})? _thawed;
+
+  /// The first day it can have gone into the freezer: bought, and out of it.
+  DateTime get _freezerFrom {
+    final out = p.freezerStays.lastOrNull?.to;
+    return out != null && out.isAfter(p.date) ? out : p.date;
+  }
+
+  void _setFreezer(bool on) => setState(() {
+    if (!on) {
+      _thawed = (since: p.frozenDate!, stays: p.freezerStays);
+      p.thaw(DateTime.now());
+    } else if (_thawed case final before?) {
+      // The bag may have been moved to a later day meanwhile.
+      p.frozenDate = before.since.isBefore(p.date) ? p.date : before.since;
+      p.freezerStays = before.stays;
+    } else {
+      final today = DateTime.now();
+      p.frozenDate = _freezerFrom.isAfter(today) ? _freezerFrom : today;
+    }
+  });
+
   static String _priceText(double? v) {
     if (v == null) return '';
     return decimalText(v, v == v.roundToDouble() ? 0 : 2);
@@ -122,6 +145,8 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
     p.roastDate?.millisecondsSinceEpoch,
     p.openedDate?.millisecondsSinceEpoch,
     p.finishedDate?.millisecondsSinceEpoch,
+    p.frozenDate?.millisecondsSinceEpoch,
+    p.freezerStays.length,
     _price.text,
     _weight.text,
     _shop.text,
@@ -175,6 +200,8 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
   }
 
   Future<void> _save() async {
+    // Finished, it is no longer in the freezer.
+    if (p.finishedDate case final finished?) p.thaw(finished);
     p.form = _formOf(_coffee);
     p.price = _priceValue;
     p.weightG = int.tryParse(_weight.text.trim());
@@ -247,6 +274,8 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
             roastDate: p.roastDate,
             openedDate: p.openedDate,
             finishedDate: p.finishedDate,
+            frozenDate: p.frozenDate,
+            freezerStays: p.freezerStays,
           );
 
     // The current shop first, then the others; a handful at most.
@@ -401,7 +430,8 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
               value: p.date,
               onChanged: (d) => setState(() {
                 p.date = d ?? p.date;
-                // Keep opened / finished on or after the day it was bought.
+                // Keep opened / finished / frozen on or after the day it was bought.
+                if (p.frozenDate != null && p.frozenDate!.isBefore(p.date)) p.frozenDate = p.date;
                 if (p.openedDate != null && p.openedDate!.isBefore(p.date)) p.openedDate = p.date;
                 if (p.finishedDate != null && p.finishedDate!.isBefore(p.openedDate ?? p.date)) {
                   p.finishedDate = p.openedDate ?? p.date;
@@ -444,7 +474,17 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
                   l10n.finishedAfterOpening,
                   style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                 ),
-              const SizedBox(height: 16),
+              if (p.finishedDate == null) ...[
+                const SizedBox(height: 16),
+                _FreezerRow(
+                  since: p.frozenDate,
+                  firstDate: _freezerFrom,
+                  onSwitched: _setFreezer,
+                  onDate: (d) => setState(() => p.frozenDate = d),
+                ),
+                const SizedBox(height: 12),
+              ] else
+                const SizedBox(height: 16),
               FieldTitle(l10n.notes),
               TextField(
                 controller: _notes,
@@ -667,6 +707,68 @@ class _Section extends StatelessWidget {
           child,
         ],
       ),
+    );
+  }
+}
+
+/// Whether the bag is in the freezer, and since when: tapping the day changes it.
+class _FreezerRow extends StatelessWidget {
+  const _FreezerRow({
+    required this.since,
+    required this.firstDate,
+    required this.onSwitched,
+    required this.onDate,
+  });
+  final DateTime? since;
+  final DateTime firstDate;
+  final ValueChanged<bool> onSwitched;
+  final ValueChanged<DateTime> onDate;
+
+  Future<void> _pick(BuildContext context, DateTime since) async {
+    DateTime day(DateTime d) => DateTime(d.year, d.month, d.day);
+    final today = day(DateTime.now()), first = day(firstDate);
+    final d = await showDatePicker(
+      context: context,
+      initialDate: day(since).isBefore(first) ? first : day(since),
+      firstDate: first,
+      lastDate: first.isAfter(today) ? first : today,
+    );
+    if (d != null) onDate(d);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final style = t.labelLarge?.copyWith(fontWeight: FontWeight.w600);
+    return Row(
+      children: [
+        Expanded(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            children: [
+              Text(l10n.inTheFreezer, style: style?.copyWith(color: scheme.onSurfaceVariant)),
+              if (since case final since?)
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => _pick(context, since),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Text(
+                      withDay(l10n.inFreezerSince(DateFormat.MMMd().format(since))),
+                      style: style?.copyWith(color: scheme.primary),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Semantics(
+          label: l10n.inTheFreezer,
+          child: Switch(value: since != null, onChanged: onSwitched),
+        ),
+      ],
     );
   }
 }

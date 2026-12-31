@@ -263,8 +263,9 @@ class _BagSection extends ConsumerWidget {
         ),
       ]);
     } else if (state == BagState.finished) {
-      final start = latest.openedDate ?? latest.date;
-      final lasted = latest.finishedDate?.difference(start).inDays ?? 0;
+      final lasted = latest.daysOpen ??
+          latest.finishedDate?.difference(latest.date).inDays ??
+          0;
       body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Icon(Icons.check_circle_outline, size: 20, color: scheme.outline),
@@ -299,6 +300,7 @@ class _BagSection extends ConsumerWidget {
     } else {
       final f = freshnessOfCurrent(detail);
       final opened = state == BagState.open;
+      final frozen = latest.frozenDate;
       final ground = (latest.form ?? detail.coffee.form) == CoffeeForm.ground;
       final stateLine = [
         if (ground) l10n.ground,
@@ -309,6 +311,10 @@ class _BagSection extends ConsumerWidget {
         else
           ground ? l10n.bagUnopenedAfter : l10n.bagUnopened,
       ].join(' · ');
+      // On one line, as it goes last.
+      final frozenOn = frozen == null
+          ? null
+          : withDay(l10n.bagFrozenOnAfter(df.format(frozen))).replaceAll(' ', '\u00A0');
       // The stages of a bag's life, the current one lit. Grey while the roast
       // date is unknown, so the card keeps its shape either way.
       final stageBar = Row(key: const ValueKey('stage-bar'), children: [
@@ -329,10 +335,14 @@ class _BagSection extends ConsumerWidget {
       ]);
       body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (f == null) ...[
-          Text(stateLine, style: t.titleSmall),
+          if (frozen == null)
+            Text(stateLine, style: t.titleSmall)
+          else
+            FrozenBadge(style: t.titleSmall),
           const SizedBox(height: 12),
           stageBar,
           const SizedBox(height: 10),
+          if (frozenOn != null) Text('$stateLine · $frozenOn', style: t.bodySmall),
           Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
             Text(l10n.freshnessNeedsDate, style: t.bodySmall),
             TextButton(
@@ -355,34 +365,59 @@ class _BagSection extends ConsumerWidget {
             [
               stateLine,
               withDay(l10n.roastedOnAfter(df.format(f.roastDate))),
-              withDay(l10n.bestUntilAfter(df.format(f.bestUntil))),
+              frozenOn ?? withDay(l10n.bestUntilAfter(df.format(f.bestUntil))),
             ].join(' · '),
             style: t.bodySmall,
           ),
         ],
         const SizedBox(height: 12),
-        // A bag is opened, then finished: one step at a time.
-        if (opened)
-          OutlinedButton.icon(
-            onPressed: () => step(
-              Purchase.fromRow(latest.toRow())..finishedDate = DateTime.now(),
-              l10n.bagNowFinished,
-              Icons.check_circle_outline,
-              askRating: detail.coffee.rating == null,
-            ),
-            icon: const Icon(Icons.check_circle_outline, size: 18),
-            label: Text(l10n.markAsFinished),
-          )
-        else
-          FilledButton.tonalIcon(
-            onPressed: () => step(
-              Purchase.fromRow(latest.toRow())..openedDate = DateTime.now(),
-              l10n.bagNowOpened,
-              Icons.lock_open_outlined,
-            ),
-            icon: const Icon(Icons.lock_open_outlined, size: 18),
-            label: Text(l10n.openThisBag),
-          ),
+        // A bag is opened, then finished: one step at a time. In the freezer it
+        // only comes out; past its best there is nothing to keep.
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          if (frozen != null)
+            FilledButton.tonalIcon(
+              onPressed: () => step(
+                Purchase.fromRow(latest.toRow())..thaw(DateTime.now()),
+                l10n.bagNowThawed,
+                Icons.ac_unit,
+              ),
+              icon: const Icon(Icons.ac_unit, size: 18),
+              label: Text(l10n.thawBag),
+            )
+          else ...[
+            if (opened)
+              OutlinedButton.icon(
+                onPressed: () => step(
+                  Purchase.fromRow(latest.toRow())..finishedDate = DateTime.now(),
+                  l10n.bagNowFinished,
+                  Icons.check_circle_outline,
+                  askRating: detail.coffee.rating == null,
+                ),
+                icon: const Icon(Icons.check_circle_outline, size: 18),
+                label: Text(l10n.markAsFinished),
+              )
+            else
+              FilledButton.tonalIcon(
+                onPressed: () => step(
+                  Purchase.fromRow(latest.toRow())..openedDate = DateTime.now(),
+                  l10n.bagNowOpened,
+                  Icons.lock_open_outlined,
+                ),
+                icon: const Icon(Icons.lock_open_outlined, size: 18),
+                label: Text(l10n.openThisBag),
+              ),
+            if (f?.stage != FreshnessStage.past)
+              OutlinedButton.icon(
+                onPressed: () => step(
+                  Purchase.fromRow(latest.toRow())..frozenDate = DateTime.now(),
+                  l10n.bagNowFrozen,
+                  Icons.ac_unit,
+                ),
+                icon: const Icon(Icons.ac_unit, size: 18),
+                label: Text(l10n.freezeBag),
+              ),
+          ],
+        ]),
       ]);
     }
 

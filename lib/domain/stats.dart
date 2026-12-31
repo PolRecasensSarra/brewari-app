@@ -186,10 +186,8 @@ StatsSummary computeStats(
   // Days a 250 g bag lasts: the median of the finished bags.
   final lasts = <double>[];
   for (final p in bags) {
-    if (p.openedDate != null &&
-        p.finishedDate != null &&
-        (p.weightG ?? 0) > 0) {
-      final days = _daysBetween(p.openedDate!, p.finishedDate!);
+    final days = p.daysOpen;
+    if (days != null && (p.weightG ?? 0) > 0) {
       lasts.add((days < 1 ? 1 : days) * 250 / p.weightG!);
     }
   }

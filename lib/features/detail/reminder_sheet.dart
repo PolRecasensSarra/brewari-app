@@ -32,13 +32,15 @@ Future<void> offerReminders(BuildContext context, Purchase bag) async {
       settings.reminderAsked) {
     return;
   }
+  if (bag.isFrozen) return;
   final coffee = await container.read(repositoryProvider).getCoffee(bag.coffeeId);
   if (coffee == null || !context.mounted) return;
   final freshness = Freshness.of(coffee,
       form: bag.form,
       roastDate: bag.roastDate,
       openedDate: bag.openedDate,
-      finishedDate: bag.finishedDate);
+      finishedDate: bag.finishedDate,
+      freezerStays: bag.freezerStays);
   if (freshness == null || !freshness.useSoonFrom.isAfter(DateTime.now())) return;
 
   final answer = _showReminderSheet(context, coffee);

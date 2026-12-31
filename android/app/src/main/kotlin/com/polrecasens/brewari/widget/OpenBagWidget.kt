@@ -104,7 +104,8 @@ class OpenBagWidget : BaseWidget() {
       page.text(context, R.id.roaster, bag.roaster ?: "", 13f)
     }
 
-    val freshness = bag.dates?.let { WidgetFreshness(it, today(), WidgetWords.of(context)) }
+    val freshness =
+        bag.dates?.let { WidgetFreshness(it, today(), WidgetWords.of(context), bag.frozen) }
     val known = freshness != null
     page.show(R.id.status_row, known)
     page.show(R.id.add_date, !known)
@@ -122,7 +123,7 @@ class OpenBagWidget : BaseWidget() {
       page.setContentDescription(R.id.page, "${bag.name}, $addDate")
       return page
     }
-    page.dot(R.id.status_dot, freshness.stage.color)
+    page.dot(R.id.status_dot, freshness.color)
     val statusSize =
         fitted(context, freshness.label, if (large) 21f else 18f, barWidth - 19, bold = true)
     page.text(context, R.id.status, freshness.label, statusSize)

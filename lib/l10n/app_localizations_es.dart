@@ -1027,6 +1027,39 @@ class AppLocalizationsEs extends AppLocalizations {
   String get openThisBag => 'Abrir la bolsa';
 
   @override
+  String get bagFrozen => 'Congelada';
+
+  @override
+  String bagFrozenOnAfter(Object date) {
+    return 'congelada el $date';
+  }
+
+  @override
+  String frozenSince(Object date) {
+    return 'Desde el $date';
+  }
+
+  @override
+  String get freezeBag => 'Congelar';
+
+  @override
+  String get thawBag => 'Descongelar';
+
+  @override
+  String get bagNowFrozen => 'Bolsa congelada';
+
+  @override
+  String get bagNowThawed => 'Bolsa descongelada';
+
+  @override
+  String get inTheFreezer => 'En el congelador';
+
+  @override
+  String inFreezerSince(Object date) {
+    return 'desde el $date';
+  }
+
+  @override
   String get thisBag => 'Esta bolsa';
 
   @override

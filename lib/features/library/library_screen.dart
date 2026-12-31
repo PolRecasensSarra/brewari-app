@@ -321,10 +321,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               final atHome = filter.shelf == ShelfView.atHome;
               final List<Widget> body;
               if (atHome) {
-                // The fridge first, then the pantry, each in the chosen order.
-                final open = [for (final i in items) if (i.state == BagState.open) i];
-                final sealed = [for (final i in items) if (i.state == BagState.unopened) i];
-                final openIds = {for (final i in open) i.coffee.id};
+                // The fridge first, then the pantry, each in the chosen order with
+                // those in the freezer at the end.
+                List<CoffeeListItem> of(BagState state) => [
+                      for (final frozen in [false, true])
+                        for (final i in items)
+                          if (i.state == state && (i.frozenDate != null) == frozen) i,
+                    ];
+                final open = of(BagState.open), sealed = of(BagState.unopened);
+                // Each coffee flies from its first card.
+                final flying = {for (final i in open) i.coffee.id};
                 Widget section(String title, List<CoffeeListItem> its,
                         {required bool last, bool big = false}) =>
                     SliverMainAxisGroup(slivers: [
@@ -345,7 +351,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           for (final i in its)
                             card(i,
                                 showState: false,
-                                hero: i.state == BagState.open || !openIds.contains(i.coffee.id),
+                                hero: flying.add(i.coffee.id),
                                 brief: i.state == BagState.unopened),
                         ], bottom: last ? 96 : 0),
                     ]);

@@ -21,7 +21,8 @@ class AppDatabase {
   /// v12: cloud sync (outbox, triggers, cursor).
   /// v13: own photos in the cloud (photo ids, pending deletes).
   /// v14: a bag is whole bean or ground.
-  static const int schemaVersion = 14;
+  /// v15: a bag can be in the freezer.
+  static const int schemaVersion = 15;
   static const String fileName = 'brewari.db';
 
   /// [legacyGrindMax] is the grinder range the user had configured in v1;
@@ -74,6 +75,10 @@ class AppDatabase {
           if (from < 12) await migrateToV12(db);
           if (from < 13) await migrateToV13(db);
           if (from < 14) await addColumnIfMissing(db, 'purchases', 'form', 'TEXT');
+          if (from < 15) {
+            await addColumnIfMissing(db, 'purchases', 'frozen_date', 'INTEGER');
+            await addColumnIfMissing(db, 'purchases', 'freezer_json', 'TEXT');
+          }
         },
       ),
     );

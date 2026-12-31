@@ -29,8 +29,14 @@ Map<String, Object?> widgetData({
   String? language,
 }) {
   Map<String, Object?> bag(
-      Coffee c, CoffeeForm? form, DateTime? roastDate, DateTime? openedDate) {
-    final f = Freshness.of(c, form: form, roastDate: roastDate, openedDate: openedDate);
+      Coffee c, CoffeeForm? form, DateTime? roastDate, DateTime? openedDate,
+      DateTime? frozenDate, List<FreezerStay> freezerStays) {
+    final f = Freshness.of(c,
+        form: form,
+        roastDate: roastDate,
+        openedDate: openedDate,
+        frozenDate: frozenDate,
+        freezerStays: freezerStays);
     final photo = photoOf(c);
     final roaster = c.roaster?.trim() ?? '';
     return {
@@ -48,6 +54,9 @@ Map<String, Object?> widgetData({
       'ready': _day(f?.readyOn),
       'useSoon': _day(f?.useSoonFrom),
       'best': _day(f?.bestUntil),
+      // Its age counts from here when it has been in the freezer.
+      if (f != null && f.agedFrom != f.roastDate) 'aged': _day(f.agedFrom),
+      'frozen': ?_day(frozenDate),
     };
   }
 
@@ -55,11 +64,16 @@ Map<String, Object?> widgetData({
     'v': 1,
     'language': ?language,
     'openBags': [
-      for (final o in openBags) bag(o.coffee, o.bag.form, o.bag.roastDate, o.bag.openedDate),
+      for (final o in openBags)
+        bag(o.coffee, o.bag.form, o.bag.roastDate, o.bag.openedDate, o.bag.frozenDate,
+            o.bag.freezerStays),
     ],
     'atHome': [
       for (final i in atHomeOrder(atHome))
-        {'open': i.state == BagState.open, ...bag(i.coffee, i.bagForm, i.roastDate, i.openedDate)},
+        {
+          'open': i.state == BagState.open,
+          ...bag(i.coffee, i.bagForm, i.roastDate, i.openedDate, i.frozenDate, i.freezerStays),
+        },
     ],
     'origins': origins,
   };
@@ -74,12 +88,15 @@ String? _day(DateTime? d) => d == null
 
 /// The bags of the At home widget: the open ones first, the last opened on top;
 /// then the unopened ones, the oldest roast first and those without a date last.
+/// In both, those in the freezer at the end.
 List<CoffeeListItem> atHomeOrder(List<CoffeeListItem> items) {
   int name(CoffeeListItem a, CoffeeListItem b) =>
       a.coffee.name.toLowerCase().compareTo(b.coffee.name.toLowerCase());
   int order(CoffeeListItem a, CoffeeListItem b) {
     final open = a.state == BagState.open;
     if (open != (b.state == BagState.open)) return open ? -1 : 1;
+    final frozen = a.frozenDate != null;
+    if (frozen != (b.frozenDate != null)) return frozen ? 1 : -1;
     final x = open ? b.openedDate : a.roastDate;
     final y = open ? a.openedDate : b.roastDate;
     final byDate = x == null || y == null

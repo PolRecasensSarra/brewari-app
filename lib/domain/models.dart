@@ -550,6 +550,51 @@ class Coffee {
     ..wouldBuyAgain = null;
 }
 
+/// The days a bag spent in the freezer: in on [from], out on [to].
+typedef FreezerStay = ({DateTime from, DateTime to});
+
+DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// Calendar days: in UTC, as a day of a clock change has no 24 hours.
+int _daysFrom(DateTime from, DateTime to) => DateTime.utc(to.year, to.month, to.day)
+    .difference(DateTime.utc(from.year, from.month, from.day))
+    .inDays;
+
+/// Days of [stays] from [from] on, and until [to] if given.
+int frozenDays(List<FreezerStay> stays, DateTime from, [DateTime? to]) {
+  var days = 0;
+  for (final s in stays) {
+    final start = s.from.isBefore(from) ? from : s.from;
+    final end = to != null && to.isBefore(s.to) ? to : s.to;
+    final n = _daysFrom(start, end);
+    if (n > 0) days += n;
+  }
+  return days;
+}
+
+/// [stays] as the text saved in `freezer_json`, or null without any.
+String? _staysToJson(List<FreezerStay> stays) => stays.isEmpty
+    ? null
+    : jsonEncode([
+        for (final s in stays) [s.from.millisecondsSinceEpoch, s.to.millisecondsSinceEpoch],
+      ]);
+
+List<FreezerStay> freezerStaysFrom(Object? json) {
+  if (json is! String) return const [];
+  try {
+    return [
+      for (final s in jsonDecode(json) as List)
+        if (s case [final int from, final int to])
+          (
+            from: DateTime.fromMillisecondsSinceEpoch(from),
+            to: DateTime.fromMillisecondsSinceEpoch(to),
+          ),
+    ];
+  } catch (_) {
+    return const [];
+  }
+}
+
 class Purchase {
   Purchase({
     this.id,
@@ -565,6 +610,8 @@ class Purchase {
     this.finishedDate,
     this.form,
     this.notes,
+    this.frozenDate,
+    this.freezerStays = const [],
   })  : uuid = uuid ?? newUuidV7(),
         date = date ?? DateTime.now();
 
@@ -587,6 +634,37 @@ class Purchase {
   /// the form of their coffee.
   CoffeeForm? form;
   String? notes;
+
+  /// Since when it is in the freezer; null when it is not. Its freshness stops
+  /// meanwhile (see `Freshness`).
+  DateTime? frozenDate;
+
+  /// The times it was in the freezer and came out. Never changed in place.
+  List<FreezerStay> freezerStays;
+
+  bool get isFrozen => frozenDate != null && finishedDate == null;
+
+  /// Whether it is or has been in the freezer.
+  bool get wasFrozen => frozenDate != null || freezerStays.isNotEmpty;
+
+  /// Takes it out of the freezer on [day]. In and out on the same day leaves
+  /// no trace.
+  void thaw(DateTime day) {
+    final from = frozenDate;
+    if (from == null) return;
+    frozenDate = null;
+    if (_daysFrom(from, day) > 0) {
+      freezerStays = [...freezerStays, (from: _dayOf(from), to: _dayOf(day))];
+    }
+  }
+
+  /// Days it was open until it was finished, without those in the freezer.
+  /// Null unless it was opened and finished.
+  int? get daysOpen {
+    final opened = openedDate, finished = finishedDate;
+    if (opened == null || finished == null) return null;
+    return _daysFrom(opened, finished) - frozenDays(freezerStays, opened, finished);
+  }
 
   bool get isFinished => finishedDate != null;
   bool get isOpen => openedDate != null && finishedDate == null;
@@ -616,6 +694,8 @@ class Purchase {
         'finished_date': finishedDate?.millisecondsSinceEpoch,
         'form': form?.name,
         'notes': notes,
+        'frozen_date': frozenDate?.millisecondsSinceEpoch,
+        'freezer_json': _staysToJson(freezerStays),
       };
 
   factory Purchase.fromRow(Map<String, Object?> r) => Purchase(
@@ -632,6 +712,8 @@ class Purchase {
         finishedDate: _toDate(r['finished_date']),
         form: CoffeeForm.values.asNameMap()[r['form']],
         notes: r['notes'] as String?,
+        frozenDate: _toDate(r['frozen_date']),
+        freezerStays: freezerStaysFrom(r['freezer_json']),
       );
 }
 
@@ -678,23 +760,32 @@ enum BagState {
 
 /// The bags of one coffee still at home: not finished, and not bought before
 /// a bag that is (bags are used in the order they were bought, so an older
-/// bag logged later only to keep the history does not come back home).
+/// bag logged later only to keep the history does not come back home). One that
+/// was ever in the freezer is kept for later, so that order says nothing of it.
 /// The same rule as `atHomeBag` in the repository's queries.
 List<Purchase> bagsAtHome(List<Purchase> purchases) => [
       for (final p in purchases)
-        if (!p.isFinished && !purchases.any((q) => q.isFinished && p.boughtBefore(q))) p,
+        if (!p.isFinished &&
+            (p.wasFrozen || !purchases.any((q) => q.isFinished && p.boughtBefore(q))))
+          p,
     ];
 
 /// The bag a coffee's freshness and actions are about: the open one (the last
 /// opened, if several), else the first bought still sealed, else the last
-/// finished. Null without purchases.
+/// finished. In the freezer, only when no other is in the same state. Null
+/// without purchases.
 Purchase? currentBag(List<Purchase> purchases) {
   if (purchases.isEmpty) return null;
   final home = bagsAtHome(purchases);
   final open = home.where((p) => p.openedDate != null).toList()
-    ..sort((a, b) => b.openedDate!.compareTo(a.openedDate!));
+    ..sort((a, b) => a.isFrozen != b.isFrozen
+        ? (a.isFrozen ? 1 : -1)
+        : b.openedDate!.compareTo(a.openedDate!));
   if (open.isNotEmpty) return open.first;
-  final sealed = [...home]..sort((a, b) => a.boughtBefore(b) ? -1 : 1);
+  final sealed = [...home]
+    ..sort((a, b) => a.isFrozen != b.isFrozen
+        ? (a.isFrozen ? 1 : -1)
+        : (a.boughtBefore(b) ? -1 : 1));
   if (sealed.isNotEmpty) return sealed.first;
   return ([...purchases]..sort((a, b) => a.boughtBefore(b) ? 1 : -1)).first;
 }
@@ -711,7 +802,8 @@ BagState bagStateOf(Purchase? bag, List<Purchase> purchases) {
 ///
 /// In "At home" there is one item per coffee and state: a coffee with an open
 /// bag and a sealed one shows once under Open and once under Unopened, and
-/// [bagCount] says how many bags of it are in that state.
+/// [bagCount] says how many bags of it are in that state. Those in the freezer
+/// are an item of their own.
 class CoffeeListItem {
   CoffeeListItem(this.coffee, this.lastPurchase, this.purchaseCount,
       {this.favoriteRecipe,
@@ -720,6 +812,8 @@ class CoffeeListItem {
       this.openedDate,
       this.finishedDate,
       this.bagForm,
+      this.frozenDate,
+      this.freezerStays = const [],
       this.state = BagState.none,
       this.bagCount = 0});
   final Coffee coffee;
@@ -744,6 +838,10 @@ class CoffeeListItem {
   final DateTime? roastDate;
   final DateTime? openedDate;
   final DateTime? finishedDate;
+
+  /// The freezer of that bag, as in [Purchase].
+  final DateTime? frozenDate;
+  final List<FreezerStay> freezerStays;
 
   /// Form of that bag; null when it was not said.
   final CoffeeForm? bagForm;

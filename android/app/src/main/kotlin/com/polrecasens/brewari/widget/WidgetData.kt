@@ -20,6 +20,8 @@ data class WidgetBag(
     val ground: Boolean,
     /** Null without a roast date. */
     val dates: BagDates?,
+    /** Since when it is in the freezer, or null. */
+    val frozen: LocalDate?,
     /** Only for At home: whether it is open. */
     val open: Boolean,
 )
@@ -69,7 +71,10 @@ data class WidgetData(
           roastColor = text("roastColor")?.let(Color::parseColor),
           ground = json.getBoolean("ground"),
           dates =
-              day("roast")?.let { BagDates(it, day("ready")!!, day("useSoon")!!, day("best")!!) },
+              day("roast")?.let {
+                BagDates(it, day("ready")!!, day("useSoon")!!, day("best")!!, day("aged") ?: it)
+              },
+          frozen = day("frozen"),
           open = json.optBoolean("open"),
       )
     }

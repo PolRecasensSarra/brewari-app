@@ -200,7 +200,7 @@ WrappedData? computeWrapped(StatsData data, {required DateTime today}) {
     final opened = p.openedDate, finished = p.finishedDate;
     if (opened == null || finished == null) continue;
     if (_day(opened).isAfter(now) || _day(finished).isAfter(now)) continue;
-    final days = _day(finished).difference(_day(opened)).inDays;
+    final days = p.daysOpen!;
     lasted.add(days < 1 ? 1 : days);
   }
   lasted.sort();
