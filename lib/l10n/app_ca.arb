@@ -792,5 +792,13 @@
   "statSpent": "gastats",
   "wrappedDifferentSpoken": "{n, plural, =1{{count} cafès diferents, d'1 bossa} other{{count} cafès diferents, de {n} bosses}}",
   "washedAt": "Rentat a",
-  "tileFrenchPress": "Premsa"
+  "tileFrenchPress": "Premsa",
+  "brewTimer": "Cronòmetre",
+  "brewStop": "Atura",
+  "brewUntil": "{name} fins a {time}",
+  "brewEnds": "Fins a {time}",
+  "brewStopped": "Parat · {result}",
+  "brewReady": "A punt",
+  "brewOver": "{time} de més",
+  "brewUnder": "{time} menys"
 }

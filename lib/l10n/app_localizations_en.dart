@@ -2818,4 +2818,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tileFrenchPress => 'French press';
+
+  @override
+  String get brewTimer => 'Timer';
+
+  @override
+  String get brewStop => 'Stop';
+
+  @override
+  String brewUntil(String name, String time) {
+    return '$name until $time';
+  }
+
+  @override
+  String brewEnds(String time) {
+    return 'Until $time';
+  }
+
+  @override
+  String brewStopped(String result) {
+    return 'Stopped · $result';
+  }
+
+  @override
+  String get brewReady => 'Ready';
+
+  @override
+  String brewOver(String time) {
+    return '$time over';
+  }
+
+  @override
+  String brewUnder(String time) {
+    return '$time under';
+  }
 }

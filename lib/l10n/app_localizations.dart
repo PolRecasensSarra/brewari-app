@@ -4860,6 +4860,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'French press'**
   String get tileFrenchPress;
+
+  /// No description provided for @brewTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer'**
+  String get brewTimer;
+
+  /// No description provided for @brewStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get brewStop;
+
+  /// No description provided for @brewUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} until {time}'**
+  String brewUntil(String name, String time);
+
+  /// No description provided for @brewEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {time}'**
+  String brewEnds(String time);
+
+  /// No description provided for @brewStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped · {result}'**
+  String brewStopped(String result);
+
+  /// No description provided for @brewReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get brewReady;
+
+  /// No description provided for @brewOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} over'**
+  String brewOver(String time);
+
+  /// No description provided for @brewUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} under'**
+  String brewUnder(String time);
 }
 
 class _AppLocalizationsDelegate
