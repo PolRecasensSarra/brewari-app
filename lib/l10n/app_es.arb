@@ -711,7 +711,7 @@
   "notifyYearInfo": "Ya puedes abrirlo.",
   "notifyReady": "{name} ya está listo",
   "notifyReadyInfo": "Ya ha reposado lo suficiente desde que se tostó y ahora empiezan sus mejores días.",
-  "notifyUseSoon": "Bebe pronto {name}",
+  "notifyUseSoon": "{name}: bébelo pronto",
   "notifyUseSoonInfo": "Le queda más o menos una semana en su punto.",
   "wrappedYourYear": "Tu {year} de café",
   "wrappedYourYearLines": "Tu año\nde café",

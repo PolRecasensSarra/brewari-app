@@ -2499,7 +2499,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notifyUseSoon(Object name) {
-    return 'Bebe pronto $name';
+    return '$name: bébelo pronto';
   }
 
   @override

@@ -2498,7 +2498,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String notifyUseSoon(Object name) {
-    return 'Beu-te aviat $name';
+    return '$name: beu-te\'l aviat';
   }
 
   @override
