@@ -711,7 +711,7 @@
   "notifyYearInfo": "Ja el pots obrir.",
   "notifyReady": "{name} ja està a punt",
   "notifyReadyInfo": "Ja ha reposat prou des que es va torrar i ara comencen els seus millors dies.",
-  "notifyUseSoon": "Beu-te aviat {name}",
+  "notifyUseSoon": "{name}: beu-te'l aviat",
   "notifyUseSoonInfo": "Li queda més o menys una setmana en el seu punt.",
   "wrappedYourYear": "El teu {year} de cafè",
   "wrappedYourYearLines": "El teu any\nde cafè",
