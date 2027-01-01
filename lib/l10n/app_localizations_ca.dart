@@ -1175,7 +1175,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get stagePeak => 'En el seu punt';
 
   @override
-  String get stageUseSoon => 'Gasta\'l aviat';
+  String get stageUseSoon => 'Beu-te\'l aviat';
 
   @override
   String get stagePast => 'Ha perdut frescor';
@@ -1211,11 +1211,11 @@ class AppLocalizationsCa extends AppLocalizations {
   }
 
   @override
-  String get useSoonLastDay => 'Gasta\'l aviat · últim dia';
+  String get useSoonLastDay => 'Beu-te\'l aviat · últim dia';
 
   @override
   String useSoonLeft(Object n) {
-    return 'Gasta\'l aviat · queden $n dies';
+    return 'Beu-te\'l aviat · queden $n dies';
   }
 
   @override
@@ -2473,7 +2473,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get channelFreshnessInfo =>
-      'Quan una bossa ja està a punt i quan convé gastar-la aviat';
+      'Quan el cafè ja està a punt i quan convé beure-se\'l aviat';
 
   @override
   String get channelYearInfo =>
@@ -2498,7 +2498,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String notifyUseSoon(Object name) {
-    return 'Gasta aviat $name';
+    return 'Beu-te aviat $name';
   }
 
   @override
