@@ -1176,7 +1176,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get stagePeak => 'En su punto';
 
   @override
-  String get stageUseSoon => 'Gástalo pronto';
+  String get stageUseSoon => 'Bébelo pronto';
 
   @override
   String get stagePast => 'Ha perdido frescura';
@@ -1212,11 +1212,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get useSoonLastDay => 'Gástalo pronto · último día';
+  String get useSoonLastDay => 'Bébelo pronto · último día';
 
   @override
   String useSoonLeft(Object n) {
-    return 'Gástalo pronto · quedan $n días';
+    return 'Bébelo pronto · quedan $n días';
   }
 
   @override
@@ -2474,7 +2474,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get channelFreshnessInfo =>
-      'Cuando una bolsa ya está lista y cuando conviene gastarla pronto';
+      'Cuando el café ya está listo y cuando conviene beberlo pronto';
 
   @override
   String get channelYearInfo =>
@@ -2499,7 +2499,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notifyUseSoon(Object name) {
-    return 'Gasta pronto $name';
+    return 'Bebe pronto $name';
   }
 
   @override

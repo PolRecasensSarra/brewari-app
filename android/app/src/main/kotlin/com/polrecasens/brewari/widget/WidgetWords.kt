@@ -58,7 +58,7 @@ enum class WidgetWords(
           mapOf(
               Stage.RESTING to "Reposant",
               Stage.PEAK to "En el seu punt",
-              Stage.USE_SOON to "Gasta'l aviat",
+              Stage.USE_SOON to "Beu-te'l aviat",
               Stage.PAST to "Ha perdut frescor",
           ),
       months = "gen febr març abr maig juny jul ag set oct nov des",
@@ -83,7 +83,7 @@ enum class WidgetWords(
           mapOf(
               Stage.RESTING to "Reposando",
               Stage.PEAK to "En su punto",
-              Stage.USE_SOON to "Gástalo pronto",
+              Stage.USE_SOON to "Bébelo pronto",
               Stage.PAST to "Ha perdido frescura",
           ),
       months = "ene feb mar abr may jun jul ago sept oct nov dic",
