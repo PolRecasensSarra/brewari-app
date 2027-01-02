@@ -2895,4 +2895,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String brewUnder(String time) {
     return '$time menos';
   }
+
+  @override
+  String get shareCamera => 'Cámara';
+
+  @override
+  String get shareGallery => 'Galería';
 }

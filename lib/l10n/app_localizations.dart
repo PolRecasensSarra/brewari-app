@@ -4965,6 +4965,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{time} under'**
   String brewUnder(String time);
+
+  /// No description provided for @shareCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get shareCamera;
+
+  /// No description provided for @shareGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get shareGallery;
 }
 
 class _AppLocalizationsDelegate

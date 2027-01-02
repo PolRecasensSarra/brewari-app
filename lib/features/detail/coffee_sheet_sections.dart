@@ -36,11 +36,28 @@ class CoffeeHeroImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = coffee;
-    final scheme = Theme.of(context).colorScheme;
     final hasPhoto = c.photoPath != null && File(c.photoPath!).existsSync();
     if (hasPhoto) return Image.file(File(c.photoPath!), fit: BoxFit.cover);
-    final color = c.roastLevel == null ? scheme.primary : AppTheme.roastColor(c.roastLevel!);
-    final drawing = DecoratedBox(
+    final drawing = CoffeeDrawing(coffee: c);
+    final published = CatalogPhoto.ofSnapshot(c.catalogSnapshot);
+    if (published == null) return drawing;
+    return CatalogPhotoImage(path: published.front, fallback: drawing);
+  }
+}
+
+/// What a coffee without a photo shows: its beans, whole or ground, over the
+/// colour of its roast.
+class CoffeeDrawing extends StatelessWidget {
+  const CoffeeDrawing({super.key, required this.coffee});
+  final Coffee coffee;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = coffee;
+    final color = c.roastLevel == null
+        ? Theme.of(context).colorScheme.primary
+        : AppTheme.roastColor(c.roastLevel!);
+    return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [color.withValues(alpha: 0.55), color],
@@ -56,9 +73,6 @@ class CoffeeHeroImage extends StatelessWidget {
         ),
       ),
     );
-    final published = CatalogPhoto.ofSnapshot(c.catalogSnapshot);
-    if (published == null) return drawing;
-    return CatalogPhotoImage(path: published.front, fallback: drawing);
   }
 }
 
@@ -73,12 +87,16 @@ class CoffeeSheetHeader extends StatelessWidget {
     this.verified,
     this.note,
     this.compareKey,
+    this.onShare,
   });
   final Coffee coffee;
   final bool personal;
 
   /// The coffee for the comparison (see `compareKeyOf`); null has no button.
   final String? compareKey;
+
+  /// Opens the picture to share, from a button next to Compare; null has none.
+  final VoidCallback? onShare;
 
   /// A discreet line under the name.
   final String? note;
@@ -158,23 +176,45 @@ class CoffeeSheetHeader extends StatelessWidget {
       ],
       const SizedBox(height: 8),
       if (compareKey case final key?)
-        Row(
-          children: [
-            if (c.origins.isNotEmpty) ...[
-              Expanded(child: OriginFlags(origins: c.origins, style: t.bodyLarge)),
-              const SizedBox(width: 8),
-            ],
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                side: BorderSide(color: scheme.outlineVariant),
+        Transform.translate(
+          // The round button starts where the texts do, not what is touched.
+          offset: Offset(onShare != null && c.origins.isEmpty ? -4 : 0, 0),
+          child: Row(
+            children: [
+              if (c.origins.isNotEmpty) ...[
+                Expanded(child: OriginFlags(origins: c.origins, style: t.bodyLarge)),
+                SizedBox(width: onShare == null ? 8 : 4),
+              ],
+              if (onShare != null) ...[
+                Tooltip(
+                  message: l10n.wrappedShare,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      shape: const CircleBorder(),
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size.square(40),
+                      side: BorderSide(color: scheme.outlineVariant),
+                    ),
+                    onPressed: onShare,
+                    child: const Icon(Icons.share_outlined, size: 18),
+                  ),
+                ),
+                // 8 between the two: the round one is touched 4 around it.
+                const SizedBox(width: 4),
+              ],
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  side: BorderSide(color: scheme.outlineVariant),
+                ),
+                onPressed: () => context.push('/compare-with?a=$key'),
+                icon: const Icon(Icons.compare_arrows, size: 18),
+                label: Text(l10n.compare),
               ),
-              onPressed: () => context.push('/compare-with?a=$key'),
-              icon: const Icon(Icons.compare_arrows, size: 18),
-              label: Text(l10n.compare),
-            ),
-          ],
+            ],
+          ),
         )
       else
         OriginFlags(origins: c.origins, style: t.bodyLarge),

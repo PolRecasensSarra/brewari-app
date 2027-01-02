@@ -2888,4 +2888,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String brewUnder(String time) {
     return '$time under';
   }
+
+  @override
+  String get shareCamera => 'Camera';
+
+  @override
+  String get shareGallery => 'Gallery';
 }

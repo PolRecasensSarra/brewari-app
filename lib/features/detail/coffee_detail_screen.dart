@@ -135,6 +135,7 @@ class _DetailView extends ConsumerWidget {
                       ? true
                       : null,
                   compareKey: '${c.id}',
+                  onShare: () => context.push('/coffee/${c.id}/share'),
                 ),
 
                 _BagSection(detail: detail),

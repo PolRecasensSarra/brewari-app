@@ -810,5 +810,7 @@
   "brewStopped": "Parat · {result}",
   "brewReady": "A punt",
   "brewOver": "{time} de més",
-  "brewUnder": "{time} menys"
+  "brewUnder": "{time} menys",
+  "shareCamera": "Càmera",
+  "shareGallery": "Galeria"
 }

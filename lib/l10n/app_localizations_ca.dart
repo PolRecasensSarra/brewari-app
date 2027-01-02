@@ -2894,4 +2894,10 @@ class AppLocalizationsCa extends AppLocalizations {
   String brewUnder(String time) {
     return '$time menys';
   }
+
+  @override
+  String get shareCamera => 'Càmera';
+
+  @override
+  String get shareGallery => 'Galeria';
 }

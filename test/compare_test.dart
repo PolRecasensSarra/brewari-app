@@ -273,7 +273,7 @@ void main() {
       await _open(
         tester,
         library: [Coffee(name: 'Alpha', roaster: 'Nomad')],
-        location: () => '/coffee/${_ids['Alpha']}',
+        location: () => '/wishlist/coffee/${_ids['Alpha']}',
       );
       expect(button, findsOneWidget);
       expect(tester.getTopLeft(button).dx, 20);

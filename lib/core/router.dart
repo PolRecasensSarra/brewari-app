@@ -22,6 +22,7 @@ import '../features/recipes/recipe_screen.dart';
 import '../features/recipes/recipes_screen.dart';
 import '../features/scanner/scanner_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/share/share_screen.dart';
 import '../features/stats/stats_lists_screen.dart';
 import '../features/stats/stats_screen.dart';
 import '../features/wishlist/wishlist_coffee_screen.dart';
@@ -135,20 +136,20 @@ final appRouter = GoRouter(
           CoffeeEditScreen(coffeeId: int.parse(state.pathParameters['id']!)),
     ),
     GoRoute(
+      path: '/coffee/:id/share',
+      pageBuilder: (_, state) => _fadePage(
+        state,
+        ShareScreen(coffeeId: int.parse(state.pathParameters['id']!)),
+      ),
+    ),
+    GoRoute(
       path: '/add',
       builder: (_, state) =>
           CoffeeEditScreen(prefill: state.extra as Coffee?),
     ),
     GoRoute(
       path: '/wrapped',
-      pageBuilder: (_, state) => CustomTransitionPage(
-        key: state.pageKey,
-        transitionDuration: const Duration(milliseconds: 200),
-        reverseTransitionDuration: const Duration(milliseconds: 200),
-        transitionsBuilder: (_, animation, _, child) =>
-            FadeTransition(opacity: animation, child: child),
-        child: const WrappedScreen(),
-      ),
+      pageBuilder: (_, state) => _fadePage(state, const WrappedScreen()),
     ),
     GoRoute(path: '/scan', builder: (_, _) => const ScannerScreen()),
     GoRoute(
@@ -188,6 +189,16 @@ final appRouter = GoRouter(
       ),
     ),
   ],
+);
+
+/// A page over everything else that fades in.
+Page<void> _fadePage(GoRouterState state, Widget child) => CustomTransitionPage(
+  key: state.pageKey,
+  transitionDuration: const Duration(milliseconds: 200),
+  reverseTransitionDuration: const Duration(milliseconds: 200),
+  transitionsBuilder: (_, animation, _, child) =>
+      FadeTransition(opacity: animation, child: child),
+  child: child,
 );
 
 class _HomeShell extends ConsumerWidget {
